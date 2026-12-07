@@ -9,6 +9,10 @@
 extensions:
   health_check:
     endpoint: 0.0.0.0:13133
+  # Go pprof for bottleneck hunts (scripts/harness/profile.sh). Not exposed
+  # outside the pod/container network.
+  pprof:
+    endpoint: 0.0.0.0:1777
 
 receivers:
   otlp:
@@ -76,7 +80,7 @@ exporters:
         max_size: 4000
 
 service:
-  extensions: [health_check]
+  extensions: [health_check, pprof]
   telemetry:
     resource:
       app.stage: edge-collector
