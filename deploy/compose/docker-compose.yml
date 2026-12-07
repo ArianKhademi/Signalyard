@@ -1,5 +1,7 @@
 # Quick local run of the whole pipeline. See README.md "Run locally".
 # Configs are baked into images from build contexts instead of bind-mounted.
+# Host ports default to 1xxxx so they do not clash with other local stacks;
+# override with SY_*_PORT variables.
 name: signalyard
 
 x-kafka-env: &kafka-env
@@ -76,8 +78,8 @@ services:
     depends_on:
       kafka-init: { condition: service_completed_successfully }
     ports:
-      - "4317:4317"
-      - "4318:4318"
+      - "${SY_OTLP_GRPC_PORT:-14317}:4317"
+      - "${SY_OTLP_HTTP_PORT:-14318}:4318"
 
   opensearch:
     image: opensearchproject/opensearch:3.10.1
@@ -92,7 +94,7 @@ services:
     volumes:
       - opensearch-data:/usr/share/opensearch/data
     ports:
-      - "9200:9200"
+      - "${SY_OPENSEARCH_PORT:-19200}:9200"
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health?wait_for_status=yellow >/dev/null"]
       interval: 5s
@@ -134,7 +136,7 @@ services:
       OPENSEARCH_URL: http://opensearch:9200
       PROMETHEUS_URL: http://prometheus:9090
     ports:
-      - "8080:8080"
+      - "${SY_QUERYAPI_PORT:-18080}:8080"
 
   kafka-exporter:
     image: danielqsj/kafka-exporter:v1.12.0
@@ -154,7 +156,7 @@ services:
     volumes:
       - prometheus-data:/prometheus
     ports:
-      - "9090:9090"
+      - "${SY_PROMETHEUS_PORT:-19090}:9090"
 
   grafana:
     build: { context: .., dockerfile: compose/grafana/Dockerfile }
@@ -164,7 +166,7 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_USERS_DEFAULT_THEME: dark
     ports:
-      - "3000:3000"
+      - "${SY_GRAFANA_PORT:-13000}:3000"
 
 volumes:
   opensearch-data:
