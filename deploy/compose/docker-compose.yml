@@ -165,6 +165,7 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_USERS_DEFAULT_THEME: dark
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
     ports:
       - "${SY_GRAFANA_PORT:-13000}:3000"
 

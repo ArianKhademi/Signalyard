@@ -19,13 +19,18 @@ spec:
             - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "true" }
             - { name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer }
             - { name: GF_USERS_DEFAULT_THEME, value: dark }
+            - { name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true" }
+            - { name: GF_ANALYTICS_REPORTING_ENABLED, value: "false" }
+            - { name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false" }
           ports:
             - { name: http, containerPort: 3000 }
           readinessProbe:
             httpGet: { path: /api/health, port: 3000 }
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
-            requests: { cpu: 100m, memory: 128Mi }
-            limits: { memory: 256Mi }
+            requests: { cpu: 250m, memory: 192Mi }
+            limits: { memory: 512Mi }
           volumeMounts:
             - { name: datasources, mountPath: /etc/grafana/provisioning/datasources }
             - { name: providers, mountPath: /etc/grafana/provisioning/dashboards }

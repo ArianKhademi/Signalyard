@@ -28,4 +28,7 @@ configMapGenerator:
   - name: grafana-dashboard-providers
     files: [signalyard.yaml=grafana/dashboards-provider.yaml]
   - name: grafana-dashboards
-    literals: [placeholder.txt=dashboards are added in deploy/dashboards]
+    files:
+      - ../dashboards/pipeline-overview.json
+      - ../dashboards/kafka-health.json
+      - ../dashboards/signal-latency.json
