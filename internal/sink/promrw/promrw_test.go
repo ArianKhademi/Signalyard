@@ -72,8 +72,14 @@ func decodeWR(t *testing.T, b []byte) []decode.Series {
 }
 
 var testSeries = []decode.Series{
-	{Labels: []decode.Label{{"__name__", "up"}, {"service_name", "a"}}, Samples: []decode.Sample{{1, 1000}, {0.5, 2000}}},
-	{Labels: []decode.Label{{"__name__", "x"}}, Samples: []decode.Sample{{-3, 1765000000000}}},
+	{
+		Labels:  []decode.Label{{Name: "__name__", Value: "up"}, {Name: "service_name", Value: "a"}},
+		Samples: []decode.Sample{{Value: 1, TimestampMs: 1000}, {Value: 0.5, TimestampMs: 2000}},
+	},
+	{
+		Labels:  []decode.Label{{Name: "__name__", Value: "x"}},
+		Samples: []decode.Sample{{Value: -3, TimestampMs: 1765000000000}},
+	},
 }
 
 func TestEncodeRoundTrip(t *testing.T) {
