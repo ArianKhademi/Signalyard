@@ -1,0 +1,251 @@
+openapi: 3.1.0
+info:
+  title: Signalyard correlation query API
+  version: 1.0.0
+  description: |
+    Returns correlated traces, logs and metric series in one response.
+
+    Field names follow docs/conventions.md: span and log documents use the
+    OpenTelemetry resource attribute names (`service.name`,
+    `k8s.pod.name`, ...); metric series use the matching Prometheus labels
+    (`service_name`, `k8s_pod`, ...).
+
+    Each backend is queried independently. If one fails, the response is still
+    200 with `partial: true` and a message in `warnings`; if every backend
+    fails the status is 502 with the same body. Callers such as Pagerlane's
+    signalyard adapter should treat `partial` as "show what you have".
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:8080
+paths:
+  /v1/correlate:
+    get:
+      operationId: correlateByService
+      summary: Traces, logs and metrics for a service over a time window
+      description: |
+        - `traces`: the `limit.traces` traces with the most recent spans from the
+          service in the window, each with all of its spans (across services).
+        - `logs`: the service's most recent logs in the window, newest first.
+        - `metrics`: every series with `service_name` equal to the service, as a
+          range query over the window with about 240 points per series.
+      parameters:
+        - name: service.name
+          in: query
+          required: true
+          schema: { type: string, example: checkout }
+        - name: start
+          in: query
+          description: RFC 3339 time or Unix seconds. Default end - 15m.
+          schema: { type: string, example: "2026-12-07T15:00:00Z" }
+        - name: end
+          in: query
+          description: RFC 3339 time or Unix seconds. Default now. At most 24h after start.
+          schema: { type: string, example: "2026-12-07T15:15:00Z" }
+        - $ref: "#/components/parameters/LimitTraces"
+        - $ref: "#/components/parameters/LimitSpans"
+        - $ref: "#/components/parameters/LimitLogs"
+        - $ref: "#/components/parameters/LimitSeries"
+      responses:
+        "200":
+          description: Correlated telemetry (possibly partial).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrelationResponse" }
+        "400":
+          description: Invalid parameters.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502":
+          description: Every backend failed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrelationResponse" }
+  /v1/traces/{trace_id}:
+    get:
+      operationId: correlateByTrace
+      summary: A trace, its logs, and metrics of the services it touched
+      description: |
+        - `traces`: one entry with every span of the trace.
+        - `logs`: logs whose `trace_id` matches, newest first.
+        - `metrics`: series of every service in the trace (`service_name=~...`),
+          over the trace's time span padded by 5 minutes on each side. The
+          window used is echoed in `query.start` and `query.end`.
+      parameters:
+        - name: trace_id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[0-9a-fA-F]{32}$", example: 4bf92f3577b34da6a3ce929d0e0e4736 }
+        - $ref: "#/components/parameters/LimitSpans"
+        - $ref: "#/components/parameters/LimitLogs"
+        - $ref: "#/components/parameters/LimitSeries"
+      responses:
+        "200":
+          description: Correlated telemetry (possibly partial; empty lists if the trace is unknown).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrelationResponse" }
+        "400":
+          description: Invalid trace ID.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "502":
+          description: Every backend failed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrelationResponse" }
+  /openapi.yaml:
+    get:
+      summary: This document
+      responses:
+        "200":
+          description: OpenAPI document.
+          content:
+            application/yaml: {}
+components:
+  parameters:
+    LimitTraces:
+      name: limit.traces
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 10000, default: 20 }
+    LimitSpans:
+      name: limit.spans
+      in: query
+      description: Maximum spans returned across all traces.
+      schema: { type: integer, minimum: 0, maximum: 10000, default: 1000 }
+    LimitLogs:
+      name: limit.logs
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 10000, default: 200 }
+    LimitSeries:
+      name: limit.series
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 10000, default: 50 }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Limits:
+      type: object
+      properties:
+        traces: { type: integer }
+        spans: { type: integer }
+        logs: { type: integer }
+        series: { type: integer }
+    CorrelationResponse:
+      type: object
+      required: [query, traces, logs, metrics, truncated, partial, warnings]
+      properties:
+        query:
+          type: object
+          properties:
+            service.name: { type: string }
+            trace_id: { type: string }
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time }
+            limits: { $ref: "#/components/schemas/Limits" }
+        traces:
+          type: array
+          items: { $ref: "#/components/schemas/Trace" }
+        logs:
+          type: array
+          items: { $ref: "#/components/schemas/LogRecord" }
+        metrics:
+          type: array
+          items: { $ref: "#/components/schemas/MetricSeries" }
+        truncated:
+          type: array
+          description: Sections that hit their limit (`spans`, `logs`, `metrics`).
+          items: { type: string, enum: [spans, logs, metrics] }
+        partial:
+          type: boolean
+          description: True if at least one backend failed.
+        warnings:
+          type: array
+          items: { type: string }
+    Resource:
+      type: object
+      description: Promoted resource attributes (docs/conventions.md).
+      properties:
+        service.name: { type: string }
+        service.version: { type: string }
+        deployment.environment: { type: string }
+        k8s.namespace.name: { type: string }
+        k8s.pod.name: { type: string }
+        k8s.container.name: { type: string }
+        app.stage: { type: string }
+    Trace:
+      type: object
+      required: [trace_id, services, spans]
+      properties:
+        trace_id: { type: string }
+        services:
+          type: array
+          items: { type: string }
+        spans:
+          type: array
+          items: { $ref: "#/components/schemas/Span" }
+    Span:
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - type: object
+          required: ["@timestamp", trace_id, span_id, name]
+          properties:
+            "@timestamp": { type: string, format: date-time, description: Span start }
+            end_timestamp: { type: string, format: date-time }
+            duration_ns: { type: integer, format: int64 }
+            trace_id: { type: string }
+            span_id: { type: string }
+            parent_span_id: { type: string }
+            name: { type: string }
+            kind: { type: string, enum: [unspecified, internal, server, client, producer, consumer] }
+            status_code: { type: string, enum: [unset, ok, error] }
+            status_message: { type: string }
+            resource: { type: object, additionalProperties: true }
+            attributes: { type: object, additionalProperties: true }
+            events:
+              type: array
+              items:
+                type: object
+                properties:
+                  "@timestamp": { type: string, format: date-time }
+                  name: { type: string }
+                  attributes: { type: object, additionalProperties: true }
+    LogRecord:
+      allOf:
+        - $ref: "#/components/schemas/Resource"
+        - type: object
+          required: ["@timestamp", trace_id, span_id, severity_text, body]
+          properties:
+            "@timestamp": { type: string, format: date-time }
+            observed_timestamp: { type: string, format: date-time }
+            trace_id: { type: string, description: Empty when the log has no trace context }
+            span_id: { type: string }
+            severity_text: { type: string }
+            severity_number: { type: integer }
+            body: { type: string }
+            resource: { type: object, additionalProperties: true }
+            attributes: { type: object, additionalProperties: true }
+    MetricSeries:
+      type: object
+      required: [labels, samples]
+      properties:
+        labels:
+          type: object
+          description: Prometheus labels, including __name__ and service_name.
+          additionalProperties: { type: string }
+          example: { __name__: http_server_requests_total, service_name: checkout, k8s_pod: checkout-6c9f-abcde }
+        samples:
+          type: array
+          description: "[Unix seconds, value as string] pairs, as returned by Prometheus."
+          items:
+            type: array
+            prefixItems:
+              - { type: number }
+              - { type: string }
+            minItems: 2
+            maxItems: 2
