@@ -1,0 +1,44 @@
+# Compose-path Prometheus. Labels follow docs/conventions.md: every target gets
+# service_name, app_stage and deployment_environment; nothing uses job/instance
+# for those concepts.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+storage:
+  tsdb:
+    # Lets redelivered (older) remote-write samples be accepted as no-ops.
+    out_of_order_time_window: 30m
+
+rule_files:
+  - /etc/prometheus/rules/*.yaml
+
+scrape_configs:
+  - job_name: edge-collector
+    static_configs:
+      - targets: [otelcol:8888]
+        labels: { service_name: otelcol, app_stage: edge-collector, deployment_environment: compose }
+    metric_relabel_configs:
+      # The Collector's own resource labels duplicate ours; keep ours.
+      - regex: (service_instance_id|service_name_exported|service_version_exported|exported_service_name|exported_service_version)
+        action: labeldrop
+  - job_name: consumers
+    static_configs:
+      - targets: [consumer-logs:9464]
+        labels: { service_name: signalyard-consumer, app_stage: consumer, deployment_environment: compose, signal: logs }
+      - targets: [consumer-traces:9464]
+        labels: { service_name: signalyard-consumer, app_stage: consumer, deployment_environment: compose, signal: traces }
+      - targets: [consumer-metrics:9464]
+        labels: { service_name: signalyard-consumer, app_stage: consumer, deployment_environment: compose, signal: metrics }
+  - job_name: queryapi
+    static_configs:
+      - targets: [queryapi:9464]
+        labels: { service_name: signalyard-queryapi, app_stage: query-api, deployment_environment: compose }
+  - job_name: kafka-exporter
+    static_configs:
+      - targets: [kafka-exporter:9308]
+        labels: { service_name: kafka-exporter, app_stage: kafka, deployment_environment: compose }
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+        labels: { service_name: prometheus, app_stage: storage, deployment_environment: compose }
