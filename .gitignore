@@ -1,0 +1,16 @@
+# build output
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+
+# profiles and raw harness output (curated results live in docs/results)
+/results/
+*.pprof
+
+# local env
+.env
+.DS_Store
+.idea/
+.vscode/
