@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The full measurement campaign: a baseline at each rate step to find the
 # sustainable rate, then every chaos scenario at CHAOS_RATE. Each run waits
-# for consumer lag to reach zero first so runs do not overlap.
+# for consumer lag to reach zero first so runs do not overlap, and starts from
+# empty logs/spans indices (FRESH_INDICES=0 to keep them). REPEATS runs each
+# baseline rate more than once: run-to-run variance on a laptop is large.
 #   scripts/harness/campaign.sh                  (defaults below)
 #   RATES="5000 10000" CHAOS_RATE=5000 DURATION=120 scripts/harness/campaign.sh
 set -uo pipefail
@@ -10,6 +12,8 @@ cd "$ROOT"
 rates="${RATES:-5000 10000 20000 30000 50000}"
 chaos_rate="${CHAOS_RATE:-5000}"
 dur="${DURATION:-120}"
+repeats="${REPEATS:-1}"
+export FRESH_INDICES="${FRESH_INDICES:-1}"
 prom="${SY_PROMETHEUS:-http://localhost:29090}"
 
 settle() {
@@ -24,8 +28,10 @@ settle() {
 }
 
 for r in $rates; do
-  settle
-  scripts/harness/run.sh baseline "$r" "$dur"
+  for _ in $(seq 1 "$repeats"); do
+    settle
+    scripts/harness/run.sh baseline "$r" "$dur"
+  done
 done
 for s in kill-broker kill-consumer slow-opensearch restart-collector; do
   settle

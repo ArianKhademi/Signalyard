@@ -6,13 +6,16 @@
 #   timeline.log  load start/end and the chaos script's fault/recovery times
 #   hardware.txt  host, Docker VM and node capacity, image versions
 #   pods-*.txt    pod restarts before and after (unplanned restarts show here)
+#   node.csv      every 5 s: node pressure (PSI avg10), major page faults,
+#                 swap-ins and available memory (kind only)
 #   loadgen.log   loadgen's progress log
 #
 #   scripts/harness/run.sh SCENARIO [RATE] [DURATION_SECONDS]
 #   SCENARIO: baseline | kill-broker | kill-consumer | slow-opensearch | restart-collector
 #
 # The fault fires at FAULT_AT seconds into the load (default: a third of the
-# duration). Extra loadgen flags go in LOADGEN_FLAGS.
+# duration). Extra loadgen flags go in LOADGEN_FLAGS. FRESH_INDICES=1 deletes
+# the logs-* and spans-* indices first, so runs start from the same state.
 #
 # Grafana is scaled to zero for the run (it is not in the data path, and on a
 # laptop VM its memory and CPU come out of the pipeline's budget); dashboards
@@ -49,7 +52,23 @@ if [[ "${KEEP_GRAFANA:-0}" != 1 ]]; then
   kubectl --context "$ctx" -n "$ns" scale deploy/grafana --replicas=0 >/dev/null
 fi
 scripts/harness/hardware.sh >"$out/hardware.txt" 2>&1 || true
+if [[ "${FRESH_INDICES:-0}" == 1 ]]; then
+  curl -fsS -XDELETE "$osurl/logs-*,spans-*" >/dev/null
+  sleep 10
+fi
 kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-before.txt"
+
+node="${SY_KIND_NODE:-signalyard-control-plane}"
+sample_node() {
+  echo "time,cpu_some,io_some,io_full,mem_some,mem_full,pgmajfault,pswpin,mem_available_kb" >"$out/node.csv"
+  while :; do
+    docker exec -i "$node" sh -s <scripts/harness/node-sample.sh >>"$out/node.csv" 2>/dev/null
+    sleep 5
+  done
+}
+sample_node &
+sampler=$!
+trap 'kill $sampler 2>/dev/null' EXIT
 
 event load.start scenario="$scenario" rate="$rate" duration_s="$dur"
 # shellcheck disable=SC2086

@@ -28,9 +28,13 @@ spec:
             httpGet: { path: /_cluster/health, port: 9200 }
             timeoutSeconds: 5
             periodSeconds: 5
+          # The limit covers heap (768m), ~550-750 MiB off-heap, and the page
+          # cache Lucene reads segments through. At 1.5 GiB the container had
+          # ~30 MiB of file cache and 3.4M file refaults after one 5k ev/s run
+          # (docs/results/evidence). 2.5 GiB leaves room for cache.
           resources:
-            requests: { cpu: "1", memory: 1536Mi }
-            limits: { memory: 1536Mi }
+            requests: { cpu: "1", memory: 2560Mi }
+            limits: { memory: 2560Mi }
           volumeMounts:
             - { name: data, mountPath: /usr/share/opensearch/data }
   volumeClaimTemplates:

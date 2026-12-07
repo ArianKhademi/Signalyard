@@ -1,0 +1,16 @@
+Per-container disk reads on the kind node during a 10,000 ev/s baseline,
+from cgroup v2 io.stat (rbytes), difference over 20 s at 30-50 s into the load.
+Captured 2026-12-07 21:41 UTC. Container IDs resolved from earlier crictl stats.
+
+  all kubepods (kubelet.slice)   447.4 MiB/s read   2.0 MiB/s write
+  otelcol (edge Collector)       124.9 MiB/s read   0.0 MiB/s write
+  kube-apiserver                  61.7 MiB/s read   0.0 MiB/s write
+  prometheus                      59.7 MiB/s read   0.0 MiB/s write
+  opensearch                      35.2 MiB/s read   0.9 MiB/s write
+  etcd                             9.2 MiB/s read
+  kafka (one broker)               5.5 MiB/s read
+
+The Collector, the API server and Prometheus have no data to read at that rate:
+these are file-backed pages (program text, mmapped TSDB chunks) being evicted
+and faulted back in. The Docker VM (7.75 GiB) had its 1 GiB swap full and
+MemAvailable around 1.3-2.4 GiB throughout.

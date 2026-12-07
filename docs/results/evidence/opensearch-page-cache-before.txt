@@ -1,0 +1,17 @@
+OpenSearch memory limit 1536Mi (heap 768m), after a 5,000 ev/s x 120 s
+baseline (run 20261207T211418Z-baseline-5000), captured 2026-12-07 ~21:18 UTC.
+
+OpenSearch container cgroup memory.stat (this container only):
+  anon                     1323409408   (1.23 GiB: heap + off-heap)
+  file                       31563776   (30 MiB of page cache)
+  workingset_refault_file     3369752   (file pages evicted and read back)
+  memory.max               1610612736
+
+Consumer bulk write p99 over the 3 minutes around the run
+(signalyard_consumer_write_duration_seconds):
+  logs 8.96 s, traces 12.61 s, metrics (Prometheus remote write) 0.15 s
+
+Correction: an earlier note quoted OpenSearch _nodes/stats fs.io_stats
+(770 GB read). Those counters are per block device, and every container on
+the Docker VM shares that disk, so they are not OpenSearch's own reads. The
+per-container numbers are in node-io-10000.txt.
