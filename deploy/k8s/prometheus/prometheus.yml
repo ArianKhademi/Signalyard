@@ -1,0 +1,58 @@
+# Kubernetes-path Prometheus. Scrapes every pod in the signalyard namespace
+# annotated prometheus.io/scrape=true and maps Kubernetes metadata onto the
+# label names in docs/conventions.md. The default namespace/pod/container
+# label names are never created.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+storage:
+  tsdb:
+    # Lets redelivered (older) remote-write samples be accepted as no-ops.
+    out_of_order_time_window: 30m
+
+rule_files:
+  - /etc/prometheus/rules/*.yaml
+
+scrape_configs:
+  - job_name: signalyard-pods
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: { names: [signalyard] }
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        regex: "true"
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Running
+        action: keep
+      - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        regex: ([^:]+)(?::\d+)?;(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: k8s_namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: k8s_pod
+      - source_labels: [__meta_kubernetes_pod_container_name]
+        target_label: k8s_container
+      - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        target_label: service_name
+      - source_labels: [__meta_kubernetes_pod_label_signalyard_io_stage]
+        target_label: app_stage
+      - source_labels: [__meta_kubernetes_pod_label_signalyard_io_signal]
+        target_label: signal
+      - target_label: deployment_environment
+        replacement: kind
+      - source_labels: [service_name]
+        target_label: job
+      - regex: __meta_kubernetes_pod_container_port_.*
+        action: labeldrop
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+        labels:
+          service_name: prometheus
+          app_stage: storage
+          deployment_environment: kind
+          k8s_namespace: signalyard

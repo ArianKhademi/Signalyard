@@ -1,0 +1,16 @@
+# Single-node kind cluster. The NodePorts are published on the host so the
+# load generator (running on the host, outside the cluster) can reach the
+# Collector, and the harness can reach OpenSearch, Prometheus, Grafana and
+# the query API.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: signalyard
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30317, hostPort: 24317 } # OTLP gRPC
+      - { containerPort: 30318, hostPort: 24318 } # OTLP HTTP
+      - { containerPort: 30920, hostPort: 29200 } # OpenSearch
+      - { containerPort: 30909, hostPort: 29090 } # Prometheus
+      - { containerPort: 30300, hostPort: 23000 } # Grafana
+      - { containerPort: 30808, hostPort: 28080 } # query API

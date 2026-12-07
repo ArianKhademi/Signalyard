@@ -1,0 +1,130 @@
+# One consumer Deployment per signal; replicas share the signal's consumer group.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumer-logs
+  labels: { app.kubernetes.io/name: signalyard-consumer, signalyard.io/signal: logs }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app.kubernetes.io/name: signalyard-consumer, signalyard.io/signal: logs }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: signalyard-consumer
+        app.kubernetes.io/part-of: signalyard
+        signalyard.io/stage: consumer
+        signalyard.io/signal: logs
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9464"
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: consumer
+          image: signalyard:dev
+          imagePullPolicy: IfNotPresent
+          command: ["consumer"]
+          env:
+            - { name: SIGNAL, value: logs }
+            - { name: KAFKA_BROKERS, value: "signalyard-kafka-bootstrap:9092" }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - { name: GOMEMLIMIT, value: 200MiB }
+            - { name: OPENSEARCH_URL, value: "http://toxiproxy:9201" }
+          ports:
+            - { name: admin, containerPort: 9464 }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9464 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 9464 }
+          resources:
+            requests: { cpu: 250m, memory: 64Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumer-traces
+  labels: { app.kubernetes.io/name: signalyard-consumer, signalyard.io/signal: traces }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app.kubernetes.io/name: signalyard-consumer, signalyard.io/signal: traces }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: signalyard-consumer
+        app.kubernetes.io/part-of: signalyard
+        signalyard.io/stage: consumer
+        signalyard.io/signal: traces
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9464"
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: consumer
+          image: signalyard:dev
+          imagePullPolicy: IfNotPresent
+          command: ["consumer"]
+          env:
+            - { name: SIGNAL, value: traces }
+            - { name: KAFKA_BROKERS, value: "signalyard-kafka-bootstrap:9092" }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - { name: GOMEMLIMIT, value: 200MiB }
+            - { name: OPENSEARCH_URL, value: "http://toxiproxy:9201" }
+          ports:
+            - { name: admin, containerPort: 9464 }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9464 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 9464 }
+          resources:
+            requests: { cpu: 250m, memory: 64Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumer-metrics
+  labels: { app.kubernetes.io/name: signalyard-consumer, signalyard.io/signal: metrics }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: signalyard-consumer, signalyard.io/signal: metrics }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: signalyard-consumer
+        app.kubernetes.io/part-of: signalyard
+        signalyard.io/stage: consumer
+        signalyard.io/signal: metrics
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9464"
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: consumer
+          image: signalyard:dev
+          imagePullPolicy: IfNotPresent
+          command: ["consumer"]
+          env:
+            - { name: SIGNAL, value: metrics }
+            - { name: KAFKA_BROKERS, value: "signalyard-kafka-bootstrap:9092" }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - { name: GOMEMLIMIT, value: 200MiB }
+            - { name: PROMETHEUS_WRITE_URL, value: "http://prometheus:9090/api/v1/write" }
+          ports:
+            - { name: admin, containerPort: 9464 }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9464 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 9464 }
+          resources:
+            requests: { cpu: 250m, memory: 64Mi }
+            limits: { memory: 256Mi }

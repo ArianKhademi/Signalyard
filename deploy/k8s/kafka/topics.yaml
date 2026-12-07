@@ -1,0 +1,41 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: otlp-logs
+  labels: { strimzi.io/cluster: signalyard }
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+    retention.ms: 21600000
+    max.message.bytes: 4194304
+    unclean.leader.election.enable: false
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: otlp-traces
+  labels: { strimzi.io/cluster: signalyard }
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+    retention.ms: 21600000
+    max.message.bytes: 4194304
+    unclean.leader.election.enable: false
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: otlp-metrics
+  labels: { strimzi.io/cluster: signalyard }
+spec:
+  partitions: 6
+  replicas: 3
+  config:
+    min.insync.replicas: 2
+    retention.ms: 21600000
+    max.message.bytes: 4194304
+    unclean.leader.election.enable: false

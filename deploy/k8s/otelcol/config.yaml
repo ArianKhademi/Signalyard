@@ -1,0 +1,106 @@
+# Edge Collector (Kubernetes): OTLP in, Kafka out (one topic per signal, OTLP protobuf).
+#
+# Durability: the sending queue is set to wait_for_result, so an OTLP export
+# call returns success only after Kafka acknowledged the records with acks=all
+# (min.insync.replicas=2). The batch processor is not used because it
+# acknowledges the client before the data reaches Kafka; batching happens in
+# the exporter's queue instead. With acks=all the franz-go producer is
+# idempotent, so producer retries do not duplicate records in Kafka.
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+        max_recv_msg_size_mib: 16
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+  # Enrich telemetry from in-cluster senders with the convention attributes
+  # k8s.namespace.name / k8s.pod.name / k8s.container.name, looked up by the
+  # sender's pod IP. Telemetry from outside the cluster passes through as is.
+  k8sattributes:
+    auth_type: serviceAccount
+    passthrough: false
+    extract:
+      metadata: [k8s.namespace.name, k8s.pod.name, k8s.container.name]
+    pod_association:
+      - sources:
+          - from: connection
+
+exporters:
+  kafka:
+    brokers: [signalyard-kafka-bootstrap:9092]
+    client_id: edge-collector
+    logs:
+      topic: otlp-logs
+      encoding: otlp_proto
+    traces:
+      topic: otlp-traces
+      encoding: otlp_proto
+    metrics:
+      topic: otlp-metrics
+      encoding: otlp_proto
+    # Keep each metric resource on one partition so a series' samples are
+    # consumed in order.
+    partition_metrics_by_resource_attributes: true
+    producer:
+      required_acks: -1
+      compression: lz4
+      max_message_bytes: 4000000
+      allow_auto_topic_creation: false
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 250ms
+      max_interval: 5s
+      max_elapsed_time: 120s
+    sending_queue:
+      enabled: true
+      wait_for_result: true
+      block_on_overflow: true
+      sizer: items
+      queue_size: 200000
+      num_consumers: 16
+      batch:
+        flush_timeout: 100ms
+        min_size: 2000
+        max_size: 4000
+
+service:
+  extensions: [health_check]
+  telemetry:
+    resource:
+      app.stage: edge-collector
+    metrics:
+      level: detailed
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
+                without_scope_info: true
+                without_type_suffix: false
+                without_units: false
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [kafka]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [kafka]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes]
+      exporters: [kafka]

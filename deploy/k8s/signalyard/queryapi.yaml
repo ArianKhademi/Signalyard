@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: queryapi
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: signalyard-queryapi }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: signalyard-queryapi
+        app.kubernetes.io/part-of: signalyard
+        signalyard.io/stage: query-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9464"
+    spec:
+      containers:
+        - name: queryapi
+          image: signalyard:dev
+          imagePullPolicy: IfNotPresent
+          command: ["queryapi"]
+          env:
+            - { name: OPENSEARCH_URL, value: "http://opensearch:9200" }
+            - { name: PROMETHEUS_URL, value: "http://prometheus:9090" }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: admin, containerPort: 9464 }
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9464 }
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: queryapi
+spec:
+  type: NodePort
+  selector: { app.kubernetes.io/name: signalyard-queryapi }
+  ports:
+    - { name: http, port: 8080, targetPort: 8080, nodePort: 30808 }

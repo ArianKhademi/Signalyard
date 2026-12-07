@@ -1,0 +1,31 @@
+# Build with: kubectl kustomize --load-restrictor=LoadRestrictionsNone deploy/k8s
+# (dashboards and alert rules live outside this directory, shared with the
+# compose path).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: signalyard
+resources:
+  - namespace.yaml
+  - kafka/kafka.yaml
+  - kafka/topics.yaml
+  - otelcol/otelcol.yaml
+  - opensearch/opensearch.yaml
+  - prometheus/prometheus.yaml
+  - grafana/grafana.yaml
+  - signalyard/consumers.yaml
+  - signalyard/queryapi.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: otelcol-config
+    files: [config.yaml=otelcol/config.yaml]
+  - name: prometheus-config
+    files: [prometheus.yml=prometheus/prometheus.yml]
+  - name: prometheus-rules
+    files: [signalyard-alerts.yaml=../alerts/signalyard-alerts.yaml]
+  - name: grafana-datasources
+    files: [prometheus.yaml=grafana/datasource.yaml]
+  - name: grafana-dashboard-providers
+    files: [signalyard.yaml=grafana/dashboards-provider.yaml]
+  - name: grafana-dashboards
+    literals: [placeholder.txt=dashboards are added in deploy/dashboards]

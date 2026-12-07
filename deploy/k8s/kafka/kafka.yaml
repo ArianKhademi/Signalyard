@@ -1,0 +1,79 @@
+# Kafka in KRaft mode, three nodes that are both controller and broker.
+# Durability: RF=3, min.insync.replicas=2, no unclean leader election; the
+# Collector produces with acks=all (idempotent producer).
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual
+  labels:
+    strimzi.io/cluster: signalyard
+spec:
+  replicas: 3
+  roles: [controller, broker]
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: 5Gi
+        deleteClaim: true
+        kraftMetadata: shared
+  resources:
+    requests: { cpu: 250m, memory: 900Mi }
+    limits: { memory: 900Mi }
+  jvmOptions:
+    -Xms: 384m
+    -Xmx: 384m
+  template:
+    pod:
+      metadata:
+        labels:
+          app.kubernetes.io/part-of: signalyard
+          signalyard.io/stage: kafka
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: signalyard
+spec:
+  kafka:
+    version: 4.3.2
+    metadataVersion: 4.3-IV0
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      unclean.leader.election.enable: false
+      auto.create.topics.enable: false
+      message.max.bytes: 4194304
+      replica.fetch.max.bytes: 4194304
+      group.initial.rebalance.delay.ms: 0
+  entityOperator:
+    topicOperator:
+      resources:
+        requests: { cpu: 50m, memory: 256Mi }
+        limits: { memory: 256Mi }
+      jvmOptions:
+        -Xms: 96m
+        -Xmx: 128m
+  kafkaExporter:
+    topicRegex: "otlp-.*"
+    groupRegex: "signalyard-.*"
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 128Mi }
+    template:
+      pod:
+        metadata:
+          labels:
+            signalyard.io/stage: kafka
+          annotations:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "9404"
