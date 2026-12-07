@@ -1,1 +1,111 @@
-groups: []
+# Signalyard pipeline alerts. Every rule carries severity and owner labels and
+# a runbook_url into docs/runbooks/. Label names follow docs/conventions.md.
+groups:
+  - name: signalyard-kafka
+    rules:
+      - alert: SignalyardConsumerLagHigh
+        expr: sum by (consumergroup, topic) (kafka_consumergroup_lag_sum{consumergroup=~"signalyard-.*"}) > 300
+        for: 5m
+        labels:
+          severity: warning
+          owner: internal-observability
+        annotations:
+          summary: "Consumer group {{ $labels.consumergroup }} is {{ $value }} records behind on {{ $labels.topic }}"
+          description: "Telemetry is reaching storage late. Each record is one OTLP batch (up to 4000 items)."
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/consumer-lag.md
+
+      - alert: SignalyardConsumerStalled
+        expr: |
+          sum by (consumergroup, topic) (kafka_consumergroup_lag_sum{consumergroup=~"signalyard-.*"}) > 0
+          and
+          sum by (consumergroup, topic) (rate(kafka_consumergroup_current_offset_sum{consumergroup=~"signalyard-.*"}[5m])) == 0
+        for: 5m
+        labels:
+          severity: critical
+          owner: internal-observability
+        annotations:
+          summary: "Consumer group {{ $labels.consumergroup }} has lag on {{ $labels.topic }} and committed nothing for 5m"
+          description: "No telemetry for this signal is reaching storage. Kafka retention (6h) bounds how long before data is lost."
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/consumer-lag.md
+
+      - alert: SignalyardKafkaUnderReplicatedPartitions
+        expr: sum by (topic) (kafka_topic_partition_under_replicated_partition{topic=~"otlp-.*"}) > 0
+        for: 5m
+        labels:
+          severity: critical
+          owner: internal-observability
+        annotations:
+          summary: "{{ $value }} partitions of {{ $labels.topic }} are under-replicated"
+          description: "With min.insync.replicas=2, one more broker failure makes these partitions reject writes (acks=all), and the Collector starts refusing OTLP data."
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/under-replicated-partitions.md
+
+      - alert: SignalyardKafkaBrokerMissing
+        expr: max(kafka_brokers) < 3
+        for: 2m
+        labels:
+          severity: warning
+          owner: internal-observability
+        annotations:
+          summary: "Only {{ $value }} of 3 Kafka brokers are in the cluster"
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/under-replicated-partitions.md
+
+  - name: signalyard-consumers
+    rules:
+      - alert: SignalyardIndexingErrors
+        expr: sum by (signal) (rate(signalyard_consumer_write_retries_total[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          owner: internal-observability
+        annotations:
+          summary: "{{ $labels.signal }} storage writes are being retried ({{ $value | humanize }}/s)"
+          description: "OpenSearch or Prometheus is rejecting or timing out writes (429, 5xx, connection errors). Consumers retry and do not commit, so lag will grow."
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/indexing-errors.md
+
+      - alert: SignalyardDataDropped
+        expr: sum by (signal, reason) (increase(signalyard_consumer_items_dropped_total[5m])) > 0
+        labels:
+          severity: critical
+          owner: internal-observability
+        annotations:
+          summary: "{{ $value | humanize }} {{ $labels.signal }} items dropped in 5m (reason {{ $labels.reason }})"
+          description: "Storage permanently rejected items (mapping errors, samples outside Prometheus' out-of-order window, unsupported metric types). They are not retried."
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/data-dropped.md
+
+      - alert: SignalyardUndecodableRecords
+        expr: sum by (signal) (increase(signalyard_consumer_decode_errors_total[5m])) > 0
+        labels:
+          severity: critical
+          owner: internal-observability
+        annotations:
+          summary: "{{ $value | humanize }} Kafka records on the {{ $labels.signal }} topic were not valid OTLP protobuf"
+          description: "Every item in those records was skipped."
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/data-dropped.md
+
+      - alert: SignalyardPipelineLatencyHigh
+        expr: |
+          histogram_quantile(0.99, sum by (signal, le) (rate(signalyard_consumer_pipeline_latency_seconds_bucket[5m]))) > 5
+        for: 10m
+        labels:
+          severity: warning
+          owner: internal-observability
+        annotations:
+          summary: "p99 event-to-storage latency for {{ $labels.signal }} is {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/consumer-lag.md
+
+  - name: signalyard-edge
+    rules:
+      - alert: SignalyardCollectorExportFailures
+        expr: |
+          sum by (k8s_pod) (rate(otelcol_exporter_send_failed_log_records_total{exporter="kafka"}[5m]))
+          + sum by (k8s_pod) (rate(otelcol_exporter_send_failed_spans_total{exporter="kafka"}[5m]))
+          + sum by (k8s_pod) (rate(otelcol_exporter_send_failed_metric_points_total{exporter="kafka"}[5m]))
+          > 0
+        for: 5m
+        labels:
+          severity: warning
+          owner: internal-observability
+        annotations:
+          summary: "Collector {{ $labels.k8s_pod }} cannot write to Kafka"
+          description: "Exports are failing after retries. Senders get an error and must retry; senders that do not retry lose data."
+          runbook_url: https://github.com/ArianKhademi/signalyard/blob/main/docs/runbooks/collector-export-failures.md
