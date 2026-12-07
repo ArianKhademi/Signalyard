@@ -6,10 +6,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -43,6 +45,22 @@ func run(log *slog.Logger) error {
 
 	reg := admin.NewRegistry()
 	m := consumer.NewMetrics(reg)
+
+	// Serve health and metrics before anything that can block on
+	// dependencies, so liveness probes pass while OpenSearch or Kafka start.
+	var ready atomic.Pointer[consumer.Consumer]
+	go func() {
+		readyz := func(ctx context.Context) error {
+			c := ready.Load()
+			if c == nil {
+				return errors.New("starting")
+			}
+			return c.Ping(ctx)
+		}
+		if err := admin.Serve(ctx, env.String("ADMIN_ADDR", ":9464"), admin.Mux(reg, readyz)); err != nil {
+			log.Error("admin server", "err", err)
+		}
+	}()
 
 	var proc consumer.Processor
 	switch sig {
@@ -89,12 +107,7 @@ func run(log *slog.Logger) error {
 		return err
 	}
 
-	go func() {
-		addr := env.String("ADMIN_ADDR", ":9464")
-		if err := admin.Serve(ctx, addr, admin.Mux(reg, c.Ping)); err != nil {
-			log.Error("admin server", "err", err)
-		}
-	}()
+	ready.Store(c)
 	log.Info("consuming")
 	err = c.Run(ctx)
 	log.Info("stopped")
