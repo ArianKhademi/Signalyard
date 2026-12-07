@@ -88,3 +88,16 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 		m.Duplicates, m.Dropped, m.Retries, m.DecodeErrors, m.CommitErrors, m.FetchErrors, m.Lag, m.InFlight)
 	return m
 }
+
+// Init creates the per-signal series at zero so they are exported before the
+// first batch: rate() and increase() alerts then see a restarted consumer's
+// first errors instead of a series that only starts existing at 1.
+func (m *Metrics) Init(signal string) {
+	for _, c := range []*prometheus.CounterVec{m.Written, m.Duplicates, m.Retries, m.DecodeErrors, m.CommitErrors, m.FetchErrors} {
+		c.WithLabelValues(signal)
+	}
+	for _, h := range []*prometheus.HistogramVec{m.BatchRecords, m.BatchItems, m.WriteDuration, m.PipelineLatency} {
+		h.WithLabelValues(signal)
+	}
+	m.InFlight.WithLabelValues(signal).Set(0)
+}

@@ -56,6 +56,7 @@ func New(cfg Config, proc Processor, m *Metrics, log *slog.Logger) (*Consumer, e
 	if cfg.SessionTimeout <= 0 {
 		cfg.SessionTimeout = 10 * time.Second
 	}
+	m.Init(cfg.Signal)
 	c := &Consumer{cfg: cfg, proc: proc, m: m, log: log}
 	opts := []kgo.Opt{
 		kgo.SeedBrokers(cfg.Brokers...),
