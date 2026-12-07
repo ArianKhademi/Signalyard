@@ -175,15 +175,21 @@ type metricPoint struct {
 	tsMs   int64
 }
 
-// buildMetrics emits about n points spread over the worker's series. Each
+// buildMetrics emits exactly n points spread over the worker's series. Each
 // series is its own resource (service.instance.id) so the Collector keeps it
 // on one Kafka partition. Timestamps are strictly increasing per series.
 func (g *Generator) buildMetrics(series []*seriesState, n int, now time.Time) (*colmetricspb.ExportMetricsServiceRequest, []metricPoint) {
-	per := (n + len(series) - 1) / len(series)
 	nowMs := now.UnixMilli()
 	req := &colmetricspb.ExportMetricsServiceRequest{}
 	var pts []metricPoint
-	for _, s := range series {
+	for i, s := range series {
+		per := n / len(series)
+		if i < n%len(series) {
+			per++
+		}
+		if per == 0 {
+			continue
+		}
 		dps := make([]*metricspb.NumberDataPoint, 0, per)
 		for i := 0; i < per; i++ {
 			ts := max(nowMs, s.lastMs+1)

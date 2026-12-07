@@ -34,6 +34,7 @@ type Prober struct {
 	pending  map[string]map[int64]time.Time // logs/traces: seq → emit
 	mpending map[int][]mprobe               // metrics: series → probes in seq order
 	lat      map[string][]float64           // milliseconds
+	samples  []ProbeSample
 	timeouts map[string]int
 	errors   map[string]int
 }
@@ -211,7 +212,7 @@ func (p *Prober) pollDocs(ctx context.Context, sig string) error {
 			continue
 		}
 		if emit, ok := p.pending[sig][s]; ok {
-			p.lat[sig] = append(p.lat[sig], float64(seen.Sub(emit).Microseconds())/1000)
+			p.record(sig, emit, seen)
 			delete(p.pending[sig], s)
 		}
 	}
@@ -246,12 +247,32 @@ func (p *Prober) pollMetrics(ctx context.Context, _ string) error {
 		ps := p.mpending[id]
 		i := 0
 		for i < len(ps) && float64(ps[i].seq) <= maxSeq {
-			p.lat[Metrics] = append(p.lat[Metrics], float64(seen.Sub(ps[i].emit).Microseconds())/1000)
+			p.record(Metrics, ps[i].emit, seen)
 			i++
 		}
 		p.mpending[id] = ps[i:]
 	}
 	return nil
+}
+
+// ProbeSample is one observed probe.
+type ProbeSample struct {
+	Signal string
+	Emit   time.Time
+	Seen   time.Time
+}
+
+// record must be called with p.mu held.
+func (p *Prober) record(sig string, emit, seen time.Time) {
+	p.lat[sig] = append(p.lat[sig], float64(seen.Sub(emit).Microseconds())/1000)
+	p.samples = append(p.samples, ProbeSample{Signal: sig, Emit: emit, Seen: seen})
+}
+
+// Samples returns every observed probe in observation order.
+func (p *Prober) Samples() []ProbeSample {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]ProbeSample(nil), p.samples...)
 }
 
 // LatencyStats summarizes probe latencies in milliseconds.

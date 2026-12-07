@@ -104,13 +104,16 @@ func (g *Generator) Run(ctx context.Context) Stats {
 		w := i % g.cfg.Workers
 		owned[w] = append(owned[w], &seriesState{id: i})
 	}
+	// One picker shared by all workers keeps the mix exact even when each
+	// worker sends only a few requests.
+	pk := &lockedPicker{p: newPicker(g.cfg.Mix, g.cfg.MetricSeries > 0)}
 	start := time.Now()
 	var wg sync.WaitGroup
 	for w := 0; w < g.cfg.Workers; w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			g.worker(ctx, w, lim, owned[w])
+			g.worker(ctx, w, lim, pk, owned[w])
 		}()
 	}
 	wg.Wait()
@@ -160,13 +163,27 @@ func (p *picker) next() string {
 	return best
 }
 
-func (g *Generator) worker(ctx context.Context, id int, lim *rate.Limiter, series []*seriesState) {
+type lockedPicker struct {
+	mu sync.Mutex
+	p  *picker
+}
+
+func (l *lockedPicker) next() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.p.next()
+}
+
+// worker sends requests. Metric series are owned by one worker each so their
+// samples go out in order; series is this worker's share. A worker with no
+// series sends a log batch when metrics are picked (main requires enough
+// series that this does not happen).
+func (g *Generator) worker(ctx context.Context, id int, lim *rate.Limiter, pk *lockedPicker, series []*seriesState) {
 	conn := g.conns[id%len(g.conns)]
 	logsC := collogspb.NewLogsServiceClient(conn)
 	traceC := coltracepb.NewTraceServiceClient(conn)
 	metricsC := colmetricspb.NewMetricsServiceClient(conn)
-	pk := newPicker(g.cfg.Mix, len(series) > 0)
-	if len(pk.weights) == 0 {
+	if len(pk.p.weights) == 0 {
 		return
 	}
 	n := g.cfg.Batch
@@ -175,6 +192,9 @@ func (g *Generator) worker(ctx context.Context, id int, lim *rate.Limiter, serie
 			return
 		}
 		sig := pk.next()
+		if sig == Metrics && len(series) == 0 {
+			sig = Logs
+		}
 		now := time.Now()
 		switch sig {
 		case Logs:

@@ -91,8 +91,11 @@ func TestBuildSpansFormTraces(t *testing.T) {
 func TestBuildMetricsStrictlyIncreasingPerSeries(t *testing.T) {
 	series := []*seriesState{{id: 1}, {id: 2}}
 	now := time.UnixMilli(1765000000000)
-	_, pts := gen().buildMetrics(series, 10, now)
+	_, pts := gen().buildMetrics(series, 11, now)
 	_, pts2 := gen().buildMetrics(series, 10, now) // same wall clock again
+	if len(pts) != 11 || len(pts2) != 10 {
+		t.Fatalf("want exactly n points, got %d and %d", len(pts), len(pts2))
+	}
 	last := map[int]int64{}
 	next := map[int]int64{}
 	for _, p := range append(pts, pts2...) {

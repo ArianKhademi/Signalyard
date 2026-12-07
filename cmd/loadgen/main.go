@@ -6,6 +6,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"flag"
@@ -92,12 +93,17 @@ func main() {
 		envName      = flag.String("env", "loadtest", "deployment.environment of generated telemetry")
 		out          = flag.String("out", "", "write the JSON report here (default stdout)")
 		verify       = flag.Bool("verify", true, "verify loss and duplicates after the run")
+		probeCSV     = flag.String("probe-csv", "", "write every latency probe (signal, emit, seen, latency) to this CSV")
 	)
 	flag.Parse()
 	log := logging.New("signalyard-loadgen", "info")
 	mix, err := parseMix(*mixFlag)
 	if err != nil {
 		log.Error("invalid -mix", "err", err)
+		os.Exit(2)
+	}
+	if mix[loadgen.Metrics] > 0 && *series < *workers {
+		log.Error("-metric-series must be >= -workers so every worker owns a series")
 		os.Exit(2)
 	}
 	runID := fmt.Sprintf("%s-%d", *scenario, time.Now().Unix())
@@ -207,6 +213,11 @@ wait:
 		}
 	}
 
+	if *probeCSV != "" {
+		if err := writeProbes(*probeCSV, prober.Samples()); err != nil {
+			log.Error("write probes", "err", err)
+		}
+	}
 	b, _ := json.MarshalIndent(rep, "", "  ")
 	if *out == "" {
 		fmt.Println(string(b))
@@ -219,4 +230,18 @@ wait:
 		log.Info("result", "signal", s, "acked", r.Acked, "missing", r.Missing, "duplicates", r.Duplicates,
 			"p50_ms", r.Latency.P50, "p95_ms", r.Latency.P95, "p99_ms", r.Latency.P99, "probes", r.Latency.Probes, "timeouts", r.Latency.Timeouts)
 	}
+}
+
+func writeProbes(path string, samples []loadgen.ProbeSample) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	w := bufio.NewWriter(f)
+	fmt.Fprintln(w, "signal,emit_unix_ms,seen_unix_ms,latency_ms")
+	for _, s := range samples {
+		fmt.Fprintf(w, "%s,%d,%d,%.1f\n", s.Signal, s.Emit.UnixMilli(), s.Seen.UnixMilli(), float64(s.Seen.Sub(s.Emit).Microseconds())/1000)
+	}
+	return w.Flush()
 }
