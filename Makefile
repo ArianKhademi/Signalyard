@@ -3,7 +3,7 @@ COMPOSE := docker compose -f deploy/compose/docker-compose.yml
 # testcontainers on Docker Desktop for macOS advertises 0.0.0.0 without this.
 export TESTCONTAINERS_HOST_OVERRIDE ?= 127.0.0.1
 
-.PHONY: build test test-integration lint rules-test up down smoke kind-up kind-deploy kind-down load chaos
+.PHONY: build test test-integration lint rules-test up down smoke kind-up kind-deploy kind-down harness campaign results-table
 
 build:
 	go build -o bin/ ./cmd/...
@@ -46,3 +46,16 @@ kind-deploy:
 
 kind-down:
 	kind delete cluster --name signalyard
+
+# Load and chaos harness against kind (see README "Load and chaos harness").
+SCENARIO ?= baseline
+RATE ?= 5000
+DURATION ?= 120
+harness:
+	scripts/harness/run.sh $(SCENARIO) $(RATE) $(DURATION)
+
+campaign:
+	scripts/harness/campaign.sh
+
+results-table:
+	go run ./tools/resultstable $$(ls -d results/runs/*)
