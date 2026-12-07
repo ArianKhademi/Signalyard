@@ -116,3 +116,20 @@ func TestProberSelectsEveryNth(t *testing.T) {
 		t.Fatalf("pending = %d", p.Pending())
 	}
 }
+
+func TestSummarizeKeepsTimeoutsInTheTail(t *testing.T) {
+	lat := make([]float64, 0, 98)
+	for i := range 98 {
+		lat = append(lat, float64(i+1))
+	}
+	st := summarize(lat, 2, 0, 180000)
+	if st.Probes != 98 || st.Timeouts != 2 || st.CensoredAt != 180000 {
+		t.Fatalf("counts: %+v", st)
+	}
+	if st.P95 != 95 || st.P99 != 180000 || st.Max != 180000 {
+		t.Fatalf("percentiles: %+v", st)
+	}
+	if st := summarize(lat, 0, 0, 180000); st.CensoredAt != 0 || st.P99 != 98 {
+		t.Fatalf("no timeouts: %+v", st)
+	}
+}

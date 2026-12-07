@@ -284,16 +284,30 @@ type LatencyStats struct {
 	P95      float64 `json:"p95_ms"`
 	P99      float64 `json:"p99_ms"`
 	Max      float64 `json:"max_ms"`
+	// CensoredAt is set when probes timed out: they rank as the timeout, so
+	// a percentile equal to it means "at least this long".
+	CensoredAt float64 `json:"censored_at_ms,omitempty"`
 }
 
-// Latency returns the summary for a signal. Timed-out probes are counted
-// separately and are not in the percentiles.
+// Latency returns the summary for a signal. Timed-out probes stay in the
+// distribution at the timeout value rather than being dropped, which would
+// make a run with stuck data look faster.
 func (p *Prober) Latency(sig string) LatencyStats {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	xs := append([]float64(nil), p.lat[sig]...)
+	return summarize(p.lat[sig], p.timeouts[sig], p.errors[sig], float64(p.Timeout.Milliseconds()))
+}
+
+func summarize(lat []float64, timeouts, errors int, timeoutMs float64) LatencyStats {
+	xs := append([]float64(nil), lat...)
+	for range timeouts {
+		xs = append(xs, timeoutMs)
+	}
 	sort.Float64s(xs)
-	st := LatencyStats{Probes: len(xs), Timeouts: p.timeouts[sig], Errors: p.errors[sig]}
+	st := LatencyStats{Probes: len(lat), Timeouts: timeouts, Errors: errors}
+	if timeouts > 0 {
+		st.CensoredAt = timeoutMs
+	}
 	if len(xs) == 0 {
 		return st
 	}
