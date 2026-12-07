@@ -5,7 +5,7 @@
 # empty logs/spans indices (FRESH_INDICES=0 to keep them). REPEATS runs each
 # baseline rate more than once: run-to-run variance on a laptop is large.
 #   scripts/harness/campaign.sh                  (defaults below)
-#   RATES="5000 10000" CHAOS_RATE=5000 DURATION=120 scripts/harness/campaign.sh
+#   RATES="5000 10000" REPEATS=3 SCENARIOS="" DURATION=120 scripts/harness/campaign.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
@@ -33,7 +33,7 @@ for r in $rates; do
     scripts/harness/run.sh baseline "$r" "$dur"
   done
 done
-for s in kill-broker kill-consumer slow-opensearch restart-collector; do
+for s in ${SCENARIOS-kill-broker kill-consumer slow-opensearch restart-collector}; do
   settle
   scripts/harness/run.sh "$s" "$chaos_rate" "$dur"
 done
