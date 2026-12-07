@@ -20,9 +20,13 @@ done
 for s in opensearch prometheus; do
   kubectl -n signalyard rollout status statefulset/$s --timeout=300s
 done
-# Config maps keep fixed names, so restart to pick up config changes.
-kubectl -n signalyard rollout restart deploy/otelcol deploy/grafana >/dev/null
-kubectl -n signalyard rollout status deploy/otelcol --timeout=120s
+# Config maps and the image tag are fixed names, so restart to pick up new
+# config and a rebuilt signalyard:dev.
+apps=(otelcol grafana queryapi consumer-logs consumer-traces consumer-metrics)
+kubectl -n signalyard rollout restart "${apps[@]/#/deploy/}" >/dev/null
+for d in "${apps[@]}"; do
+  kubectl -n signalyard rollout status deploy/$d --timeout=300s
+done
 kubectl -n signalyard get pods -o wide
 cat <<MSG
 

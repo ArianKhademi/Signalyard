@@ -62,9 +62,12 @@ spec:
             - { name: metrics, containerPort: 8888 }
           readinessProbe:
             httpGet: { path: /, port: 13133 }
+            timeoutSeconds: 5
           livenessProbe:
             httpGet: { path: /, port: 13133 }
             initialDelaySeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: 500m, memory: 256Mi }
             limits: { memory: 512Mi }

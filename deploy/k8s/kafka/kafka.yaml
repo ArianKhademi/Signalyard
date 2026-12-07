@@ -18,12 +18,14 @@ spec:
         size: 5Gi
         deleteClaim: true
         kraftMetadata: shared
+  # Small heap on purpose: Kafka serves from the page cache, and on a 7.75 GiB
+  # laptop VM the page cache is what runs out first (see docs/results).
   resources:
-    requests: { cpu: 250m, memory: 900Mi }
-    limits: { memory: 900Mi }
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 768Mi }
   jvmOptions:
-    -Xms: 384m
-    -Xmx: 384m
+    -Xms: 256m
+    -Xmx: 256m
   template:
     pod:
       metadata:

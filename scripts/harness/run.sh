@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Run one load (and optional chaos) scenario against the kind deployment and
+# keep everything it produced in one directory:
+#   report.json   loadgen report: rates, per-signal latency, loss, duplicates
+#   probes.csv    every latency probe (signal, emit, seen, latency)
+#   timeline.log  load start/end and the chaos script's fault/recovery times
+#   hardware.txt  host, Docker VM and node capacity, image versions
+#   pods-*.txt    pod restarts before and after (unplanned restarts show here)
+#   loadgen.log   loadgen's progress log
+#
+#   scripts/harness/run.sh SCENARIO [RATE] [DURATION_SECONDS]
+#   SCENARIO: baseline | kill-broker | kill-consumer | slow-opensearch | restart-collector
+#
+# The fault fires at FAULT_AT seconds into the load (default: a third of the
+# duration). Extra loadgen flags go in LOADGEN_FLAGS.
+#
+# Grafana is scaled to zero for the run (it is not in the data path, and on a
+# laptop VM its memory and CPU come out of the pipeline's budget); dashboards
+# read Prometheus afterwards. Set KEEP_GRAFANA=1 to leave it running.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+scenario="${1:?scenario}"
+rate="${2:-5000}"
+dur="${3:-120}"
+fault_at="${FAULT_AT:-$((dur / 3))}"
+otlp="${SY_OTLP:-localhost:24317}"
+osurl="${SY_OPENSEARCH:-http://localhost:29200}"
+promurl="${SY_PROMETHEUS:-http://localhost:29090}"
+ctx="${SY_KUBE_CONTEXT:-kind-signalyard}"
+ns="${SY_NAMESPACE:-signalyard}"
+
+case "$scenario" in
+  baseline) fault=() ;;
+  kill-broker) fault=(scripts/chaos/kill-broker.sh "${BROKER:-1}") ;;
+  kill-consumer) fault=(scripts/chaos/kill-consumer.sh "${SIGNAL:-logs}") ;;
+  slow-opensearch) fault=(scripts/chaos/slow-opensearch.sh "${LATENCY_MS:-500}" "${SLOW_SECONDS:-$((dur / 3))}") ;;
+  restart-collector) fault=(scripts/chaos/restart-collector.sh) ;;
+  *) echo "unknown scenario $scenario" >&2; exit 2 ;;
+esac
+
+out="results/runs/$(date -u +%Y%m%dT%H%M%SZ)-$scenario-$rate"
+mkdir -p "$out"
+export CHAOS_TIMELINE="$ROOT/$out/timeline.log"
+source scripts/chaos/lib.sh
+
+go build -o bin/loadgen ./cmd/loadgen
+if [[ "${KEEP_GRAFANA:-0}" != 1 ]]; then
+  kubectl --context "$ctx" -n "$ns" scale deploy/grafana --replicas=0 >/dev/null
+fi
+scripts/harness/hardware.sh >"$out/hardware.txt" 2>&1 || true
+kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-before.txt"
+
+event load.start scenario="$scenario" rate="$rate" duration_s="$dur"
+# shellcheck disable=SC2086
+bin/loadgen -endpoint "$otlp" -opensearch "$osurl" -prometheus "$promurl" \
+  -rate "$rate" -duration "${dur}s" -scenario "$scenario" -env loadtest \
+  -out "$out/report.json" -probe-csv "$out/probes.csv" ${LOADGEN_FLAGS:-} \
+  >"$out/loadgen.log" 2>&1 &
+lg=$!
+
+if ((${#fault[@]})); then
+  sleep "$fault_at"
+  "${fault[@]}" || event chaos.error "${fault[*]}" exit=$?
+fi
+status=0
+wait "$lg" || status=$?
+event load.done scenario="$scenario" loadgen_exit="$status"
+kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-after.txt"
+grep '"msg":"result"\|"body":"result"' "$out/loadgen.log" || tail -5 "$out/loadgen.log"
+echo "results in $out"
+[[ "${KEEP_GRAFANA:-0}" == 1 ]] || echo "grafana is scaled to 0; kubectl -n $ns scale deploy/grafana --replicas=1 to view dashboards"
+exit "$status"

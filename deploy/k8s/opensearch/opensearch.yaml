@@ -26,6 +26,7 @@ spec:
             - { name: http, containerPort: 9200 }
           readinessProbe:
             httpGet: { path: /_cluster/health, port: 9200 }
+            timeoutSeconds: 5
             periodSeconds: 5
           resources:
             requests: { cpu: "1", memory: 1536Mi }

@@ -37,8 +37,13 @@ spec:
             - { name: admin, containerPort: 9464 }
           readinessProbe:
             httpGet: { path: /readyz, port: 9464 }
+            timeoutSeconds: 5
+          # Single-node kind: probes time out when the node is saturated, and a
+          # restart nobody asked for would pollute the chaos results.
           livenessProbe:
             httpGet: { path: /healthz, port: 9464 }
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: 250m, memory: 64Mi }
             limits: { memory: 256Mi }
@@ -80,8 +85,13 @@ spec:
             - { name: admin, containerPort: 9464 }
           readinessProbe:
             httpGet: { path: /readyz, port: 9464 }
+            timeoutSeconds: 5
+          # Single-node kind: probes time out when the node is saturated, and a
+          # restart nobody asked for would pollute the chaos results.
           livenessProbe:
             httpGet: { path: /healthz, port: 9464 }
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: 250m, memory: 64Mi }
             limits: { memory: 256Mi }
@@ -123,8 +133,13 @@ spec:
             - { name: admin, containerPort: 9464 }
           readinessProbe:
             httpGet: { path: /readyz, port: 9464 }
+            timeoutSeconds: 5
+          # Single-node kind: probes time out when the node is saturated, and a
+          # restart nobody asked for would pollute the chaos results.
           livenessProbe:
             httpGet: { path: /healthz, port: 9464 }
+            timeoutSeconds: 5
+            failureThreshold: 6
           resources:
             requests: { cpu: 250m, memory: 64Mi }
             limits: { memory: 256Mi }

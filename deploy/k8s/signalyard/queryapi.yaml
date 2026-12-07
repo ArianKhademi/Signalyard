@@ -29,6 +29,7 @@ spec:
             - { name: admin, containerPort: 9464 }
           readinessProbe:
             httpGet: { path: /readyz, port: 9464 }
+            timeoutSeconds: 5
           resources:
             requests: { cpu: 50m, memory: 32Mi }
             limits: { memory: 128Mi }
