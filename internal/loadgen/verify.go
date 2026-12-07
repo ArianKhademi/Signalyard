@@ -29,6 +29,9 @@ type SignalResult struct {
 	// StoredUnacked counts stored seqs whose export the generator considered
 	// failed (the Collector wrote them but the response was lost).
 	StoredUnacked int64 `json:"stored_unacked"`
+	// Verified is false when the storage scan did not complete (for example
+	// OpenSearch was unreachable); Missing and Duplicates are then not known.
+	Verified bool `json:"verified"`
 	// MissingSample lists up to 20 missing seqs for debugging.
 	MissingSample []string     `json:"missing_sample,omitempty"`
 	Latency       LatencyStats `json:"latency"`

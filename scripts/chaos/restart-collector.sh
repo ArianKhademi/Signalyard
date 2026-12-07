@@ -5,8 +5,18 @@
 #   scripts/chaos/restart-collector.sh
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
-event chaos.start restart-collector
+old="$("${KUBECTL[@]}" get pod -l app.kubernetes.io/name=otelcol -o jsonpath='{.items[*].metadata.name}')"
+event chaos.start restart-collector old="$old"
 "${KUBECTL[@]}" rollout restart deploy/otelcol >/dev/null
 event chaos.fault restart-collector rollout=started
+# rollout status can return before the controller has seen the restart, so
+# wait until none of the old pods is left.
+for _ in $(seq 1 300); do
+  now="$("${KUBECTL[@]}" get pod -l app.kubernetes.io/name=otelcol -o jsonpath='{.items[*].metadata.name}')"
+  gone=1
+  for p in $old; do [[ " $now " == *" $p "* ]] && gone=0; done
+  ((gone)) && break
+  sleep 1
+done
 "${KUBECTL[@]}" rollout status deploy/otelcol --timeout=300s >/dev/null
-event chaos.recovered restart-collector rollout=complete
+event chaos.recovered restart-collector new="$now" old_pods_gone=$gone

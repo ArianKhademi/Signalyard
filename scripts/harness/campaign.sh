@@ -9,7 +9,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
-rates="${RATES:-5000 10000 20000 30000 50000}"
+rates="${RATES-5000 10000 20000 30000 50000}"
 chaos_rate="${CHAOS_RATE:-5000}"
 dur="${DURATION:-120}"
 repeats="${REPEATS:-1}"

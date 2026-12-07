@@ -198,11 +198,17 @@ wait:
 			if err != nil {
 				rep.VerifyErrors = append(rep.VerifyErrors, fmt.Sprintf("%s: %v", s, err))
 				log.Error("verify failed", "signal", s, "err", err)
+				// A partial scan must not read as "nothing missing".
+				r.Missing, r.Duplicates = -1, -1
+			} else {
+				r.Verified = true
 			}
 			r.Latency = prober.Latency(s)
 			rep.Signals[s] = r
-			rep.Totals.Missing += r.Missing
-			rep.Totals.Duplicates += r.Duplicates
+			if r.Verified {
+				rep.Totals.Missing += r.Missing
+				rep.Totals.Duplicates += r.Duplicates
+			}
 		}
 	}
 	stopProbes()

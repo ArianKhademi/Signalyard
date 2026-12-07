@@ -6,6 +6,7 @@
 #   timeline.log  load start/end and the chaos script's fault/recovery times
 #   hardware.txt  host, Docker VM and node capacity, image versions
 #   pods-*.txt    pod restarts before and after (unplanned restarts show here)
+#   pod-terminations.txt  last termination reason of every restarted container
 #   node.csv      every 5 s: node pressure (PSI avg10), major page faults,
 #                 swap-ins and available memory (kind only)
 #   loadgen.log   loadgen's progress log
@@ -86,6 +87,11 @@ status=0
 wait "$lg" || status=$?
 event load.done scenario="$scenario" loadgen_exit="$status"
 kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-after.txt"
+# Why anything restarted (OOMKilled, Error, ...): the last termination of
+# every container that has one.
+kubectl --context "$ctx" -n "$ns" get pods --no-headers \
+  -o custom-columns='POD:.metadata.name,RESTARTS:.status.containerStatuses[*].restartCount,REASON:.status.containerStatuses[*].lastState.terminated.reason,EXIT:.status.containerStatuses[*].lastState.terminated.exitCode,AT:.status.containerStatuses[*].lastState.terminated.finishedAt' |
+  awk '$2 != "0"' >"$out/pod-terminations.txt"
 grep '"msg":"result"\|"body":"result"' "$out/loadgen.log" || tail -5 "$out/loadgen.log"
 echo "results in $out"
 [[ "${KEEP_GRAFANA:-0}" == 1 ]] || echo "grafana is scaled to 0; kubectl -n $ns scale deploy/grafana --replicas=1 to view dashboards"

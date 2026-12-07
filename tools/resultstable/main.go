@@ -26,6 +26,7 @@ type signal struct {
 	Acked      int64   `json:"acked"`
 	Missing    int64   `json:"missing"`
 	Duplicates int64   `json:"duplicates"`
+	Verified   *bool   `json:"verified"`
 	Latency    latency `json:"latency"`
 }
 
@@ -96,16 +97,16 @@ func main() {
 				worst.CensoredAt = l.CensoredAt
 			}
 		}
-		missing := fmt.Sprint(r.Totals.Missing)
+		missing, dups := fmt.Sprint(r.Totals.Missing), fmt.Sprint(r.Totals.Duplicates)
 		if len(r.VerifyErrors) > 0 {
-			missing += " (verify error)"
+			missing, dups = "not verified", "not verified"
 		}
 		if r.Totals.Failed > 0 {
 			missing += fmt.Sprintf(" (+%d unacked)", r.Totals.Failed)
 		}
-		fmt.Printf("| %s | %s | %v | %.0f | %d | %s / %s / %s | %s | %s | %d | %d | %d | %.0f |\n",
+		fmt.Printf("| %s | %s | %v | %.0f | %d | %s / %s / %s | %s | %s | %s | %d | %d | %.0f |\n",
 			filepath.Base(dir), r.Scenario, r.Config["rate"], r.AckedPerSec, r.Totals.Acked,
 			ms(worst.P50, worst.CensoredAt), ms(worst.P95, worst.CensoredAt), ms(worst.P99, worst.CensoredAt),
-			strings.Join(p99s, " / "), missing, r.Totals.Duplicates, timeouts, r.Load.Retries, r.DrainSeconds)
+			strings.Join(p99s, " / "), missing, dups, timeouts, r.Load.Retries, r.DrainSeconds)
 	}
 }
