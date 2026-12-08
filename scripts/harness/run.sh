@@ -10,6 +10,9 @@
 #   node.csv      every 5 s: node pressure (PSI avg10), major page faults,
 #                 swap-ins and available memory (kind only)
 #   loadgen.log   loadgen's progress log
+#   loadgen-host.csv  every 5 s: the loadgen process's CPU % and RSS on the
+#                 macOS host (it runs natively, outside the Docker VM) and the
+#                 host's 1-minute load average
 #
 #   scripts/harness/run.sh SCENARIO [RATE] [DURATION_SECONDS]
 #   SCENARIO: baseline | kill-broker | kill-consumer | slow-opensearch | restart-collector
@@ -17,6 +20,10 @@
 # The fault fires at FAULT_AT seconds into the load (default: a third of the
 # duration). Extra loadgen flags go in LOADGEN_FLAGS. FRESH_INDICES=1 deletes
 # the logs-* and spans-* indices first, so runs start from the same state.
+#
+# toxiproxy is only in the consumers' path for slow-opensearch: the script
+# routes the logs and traces consumers through it before the load starts and
+# back to OpenSearch directly when the run ends.
 #
 # Grafana is scaled to zero for the run (it is not in the data path, and on a
 # laptop VM its memory and CPU come out of the pipeline's budget); dashboards
@@ -69,7 +76,15 @@ sample_node() {
 }
 sample_node &
 sampler=$!
-trap 'kill $sampler 2>/dev/null' EXIT
+cleanup() {
+  kill "$sampler" ${lgsampler:-} 2>/dev/null || true
+  if [[ "$scenario" == slow-opensearch ]]; then scripts/chaos/toxiproxy-route.sh off || true; fi
+}
+trap cleanup EXIT
+if [[ "$scenario" == slow-opensearch ]]; then
+  scripts/chaos/toxiproxy-route.sh on
+  sleep 15 # let the restarted consumers join their groups before the load
+fi
 
 event load.start scenario="$scenario" rate="$rate" duration_s="$dur"
 # shellcheck disable=SC2086
@@ -78,6 +93,17 @@ bin/loadgen -endpoint "$otlp" -opensearch "$osurl" -prometheus "$promurl" \
   -out "$out/report.json" -probe-csv "$out/probes.csv" ${LOADGEN_FLAGS:-} \
   >"$out/loadgen.log" 2>&1 &
 lg=$!
+sample_loadgen() {
+  echo "time,loadgen_cpu_pct,loadgen_rss_kb,host_load1" >"$out/loadgen-host.csv"
+  while kill -0 "$lg" 2>/dev/null; do
+    read -r cpu rss < <(ps -o %cpu=,rss= -p "$lg" 2>/dev/null || echo "- -")
+    load1="$(sysctl -n vm.loadavg | awk '{print $2}')"
+    echo "$(date -u +%H:%M:%S),$cpu,$rss,$load1" >>"$out/loadgen-host.csv"
+    sleep 5
+  done
+}
+sample_loadgen &
+lgsampler=$!
 
 if ((${#fault[@]})); then
   sleep "$fault_at"

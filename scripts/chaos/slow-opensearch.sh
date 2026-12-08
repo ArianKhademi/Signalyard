@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Inject latency between the consumers and OpenSearch with toxiproxy (the
-# consumers index through toxiproxy:9201; probes and the query API go to
-# OpenSearch directly, so measured latency includes the slowdown only once).
+# Inject latency between the consumers and OpenSearch with toxiproxy. The
+# consumers must be routed through toxiproxy:9201 first
+# (scripts/chaos/toxiproxy-route.sh on; scripts/harness/run.sh does it for this
+# scenario). Probes and the query API go to OpenSearch directly, so measured
+# latency includes the slowdown only once.
 #   scripts/chaos/slow-opensearch.sh [LATENCY_MS] [SECONDS]   (default 500 60)
 #   scripts/chaos/slow-opensearch.sh --clear
 set -euo pipefail

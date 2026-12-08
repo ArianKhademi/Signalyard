@@ -32,7 +32,7 @@ spec:
             - name: POD_NAME
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
             - { name: GOMEMLIMIT, value: 200MiB }
-            - { name: OPENSEARCH_URL, value: "http://toxiproxy:9201" }
+            - { name: OPENSEARCH_URL, value: "http://opensearch:9200" }
           ports:
             - { name: admin, containerPort: 9464 }
           readinessProbe:
@@ -80,7 +80,7 @@ spec:
             - name: POD_NAME
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
             - { name: GOMEMLIMIT, value: 200MiB }
-            - { name: OPENSEARCH_URL, value: "http://toxiproxy:9201" }
+            - { name: OPENSEARCH_URL, value: "http://opensearch:9200" }
           ports:
             - { name: admin, containerPort: 9464 }
           readinessProbe:

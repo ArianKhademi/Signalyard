@@ -53,10 +53,11 @@ spec:
   ports:
     - { name: http, port: 9200, targetPort: 9200, nodePort: 30920 }
 ---
-# toxiproxy sits between the consumers and OpenSearch so the chaos harness can
-# inject latency (scripts/chaos/slow-opensearch.sh). It passes traffic through
-# untouched unless a toxic is added. The query API and the harness's probes go
-# to OpenSearch directly.
+# toxiproxy lets the chaos harness inject latency between the consumers and
+# OpenSearch (scripts/chaos/slow-opensearch.sh). It is opt-in: the consumers
+# talk to OpenSearch directly unless scripts/chaos/toxiproxy-route.sh on points
+# them here, which the harness does only for the slow-opensearch scenario. The
+# query API and the harness's probes always go to OpenSearch directly.
 apiVersion: v1
 kind: ConfigMap
 metadata:
