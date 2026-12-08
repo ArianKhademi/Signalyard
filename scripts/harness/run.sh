@@ -25,7 +25,8 @@
 #   SCENARIO: baseline | kill-broker | kill-consumer | slow-opensearch | restart-collector
 #
 # The fault fires at FAULT_AT seconds into the load (default: a third of the
-# duration). Extra loadgen flags go in LOADGEN_FLAGS. FRESH_INDICES=1 deletes
+# duration). Extra loadgen flags go in LOADGEN_FLAGS. RUN_LABEL is appended to
+# the run directory name (tools/resultstable -summary groups by it). FRESH_INDICES=1 deletes
 # the logs-* and spans-* indices first, so runs start from the same state.
 #
 # toxiproxy is only in the consumers' path for slow-opensearch: the script
@@ -57,7 +58,7 @@ case "$scenario" in
   *) echo "unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
-out="results/runs/$(date -u +%Y%m%dT%H%M%SZ)-$scenario-$rate"
+out="results/runs/$(date -u +%Y%m%dT%H%M%SZ)-$scenario-$rate${RUN_LABEL:+-$RUN_LABEL}"
 mkdir -p "$out"
 export CHAOS_TIMELINE="$ROOT/$out/timeline.log"
 source scripts/chaos/lib.sh

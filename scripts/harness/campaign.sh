@@ -27,6 +27,16 @@ settle() {
   echo "lag did not settle (last: $lag)" >&2
 }
 
+# Run SCENARIO at RATE COUNT times, settling before each (used for repeats of
+# one chaos scenario: ONLY="kill-broker 50000 3").
+if [[ -n "${ONLY:-}" ]]; then
+  read -r s r n <<<"$ONLY"
+  for _ in $(seq 1 "$n"); do
+    settle
+    scripts/harness/run.sh "$s" "$r" "$dur"
+  done
+  exit 0
+fi
 for r in $rates; do
   for _ in $(seq 1 "$repeats"); do
     settle
