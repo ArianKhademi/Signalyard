@@ -13,6 +13,7 @@
 #                 usage_usec); pod-uids.txt maps the UIDs to pod names
 #   opensearch.csv  every 1 s: write thread pool, indexing, merge, refresh and
 #                 young-GC counters
+#   consumer-env.txt  the consumer deployments' environment for the run
 #   loadgen.log   loadgen's progress log
 #   kafkawatch.jsonl, otelcol.log, consumers.log, prom/
 #                 only with TIMELINE=1: see scripts/harness/timeline-start.sh
@@ -73,6 +74,10 @@ if [[ "${FRESH_INDICES:-0}" == 1 ]]; then
   sleep 10
 fi
 kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-before.txt"
+# Consumer settings for this run (variants are applied with kubectl set env).
+for d in consumer-logs consumer-traces consumer-metrics; do
+  echo "$d $(kubectl --context "$ctx" -n "$ns" get deploy "$d" -o jsonpath='{range .spec.template.spec.containers[0].env[*]}{.name}={.value} {end}')"
+done >"$out/consumer-env.txt"
 
 node="${SY_KIND_NODE:-signalyard-control-plane}"
 sample_node() {

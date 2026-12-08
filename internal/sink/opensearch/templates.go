@@ -1,6 +1,7 @@
 package opensearch
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -45,6 +46,8 @@ type Settings struct {
 	Shards          int
 	Replicas        int
 	RefreshInterval string
+	// Codec is the index codec; empty means best_compression.
+	Codec string
 }
 
 func templates(s Settings) map[string]map[string]any {
@@ -54,7 +57,7 @@ func templates(s Settings) map[string]map[string]any {
 		"number_of_shards":   s.Shards,
 		"number_of_replicas": s.Replicas,
 		"refresh_interval":   s.RefreshInterval,
-		"codec":              "best_compression",
+		"codec":              cmp.Or(s.Codec, "best_compression"),
 	}
 	logs := merge(promotedProps(), map[string]any{
 		"@timestamp":         date,

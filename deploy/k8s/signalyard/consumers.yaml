@@ -124,6 +124,10 @@ spec:
           command: ["consumer"]
           env:
             - { name: SIGNAL, value: metrics }
+            # Metrics records are ~2 KiB uncompressed (logs ~340 KiB), so the
+            # 16-record default poll that bounds logs/traces memory would
+            # starve this consumer.
+            - { name: MAX_POLL_RECORDS, value: "256" }
             - { name: KAFKA_BROKERS, value: "signalyard-kafka-bootstrap:9092" }
             - name: POD_NAME
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
