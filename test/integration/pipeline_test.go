@@ -424,3 +424,72 @@ func TestMetricsNoLossNoDuplicatesAcrossConsumerCrash(t *testing.T) {
 	}
 	t.Logf("consumer A stored %v samples of a batch it never committed; %v samples were re-sent by consumer B and accepted as no-ops; %v stored exactly once", partial, resent, want)
 }
+
+// gatedDocs holds every write until the gate is closed.
+type gatedDocs struct {
+	inner consumer.DocWriter
+	gate  chan struct{}
+}
+
+func (g *gatedDocs) Write(ctx context.Context, docs []decode.Doc) (sink.Result, error) {
+	select {
+	case <-g.gate:
+	case <-ctx.Done():
+		return sink.Result{}, ctx.Err()
+	}
+	return g.inner.Write(ctx, docs)
+}
+
+// The lag gauge must show the committed backlog while the consumer is stuck
+// on a batch (it once read the high watermark of prefetched fetches and
+// showed ~0 while the group was hundreds of records behind), and go back to
+// zero once everything is committed.
+func TestLagGaugeShowsCommittedBacklog(t *testing.T) {
+	e := setup(t)
+	topic, group, runID := "it-lag", "it-lag-group", fmt.Sprintf("it-%d", time.Now().UnixNano())
+	createTopic(t, e.brokers, topic, 3)
+	if err := e.os.EnsureTemplates(context.Background(), opensearch.Settings{Shards: 1, Replicas: 0, RefreshInterval: "1s"}); err != nil {
+		t.Fatal(err)
+	}
+	const records = 60
+	var payloads [][]byte
+	for r := 0; r < records; r++ {
+		payloads = append(payloads, logPayload(t, runID, r*10, 10))
+	}
+	produce(t, e.brokers, topic, payloads)
+
+	cfg := consumer.Config{Brokers: e.brokers, Group: group, Topic: topic, Signal: "logs",
+		MaxPollRecords: 5, ShutdownGrace: 100 * time.Millisecond, SessionTimeout: 6 * time.Second,
+		LagInterval: 300 * time.Millisecond}
+	m := consumer.NewMetrics(prometheus.NewRegistry())
+	gate := &gatedDocs{inner: e.os, gate: make(chan struct{})}
+	proc := &consumer.DocProcessor{Signal: "logs", Decode: decode.Logs, Writer: gate, ChunkSize: 500, Concurrency: 1, Metrics: m, Log: quiet}
+	cancel, done := runConsumer(t, cfg, proc, m)
+	defer func() { cancel(); <-done }()
+
+	lag := func() float64 {
+		sum := 0.0
+		for p := 0; p < 3; p++ {
+			sum += testutil.ToFloat64(m.Lag.WithLabelValues("logs", topic, fmt.Sprint(p)))
+		}
+		return sum
+	}
+	waitFor := func(what string, cond func(float64) bool) {
+		t.Helper()
+		deadline := time.Now().Add(60 * time.Second)
+		for {
+			v := lag()
+			if cond(v) {
+				t.Logf("%s: lag gauge sum %v", what, v)
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s: lag gauge sum still %v", what, v)
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+	}
+	waitFor("stuck on the first batch", func(v float64) bool { return v == records })
+	close(gate.gate)
+	waitFor("after the backlog is written and committed", func(v float64) bool { return v == 0 })
+}
