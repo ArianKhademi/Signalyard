@@ -24,6 +24,7 @@
 #   host.csv      every 5 s: the macOS host's swap-ins, swap-outs, compressor
 #                 activity and free memory (scripts/harness/host-sample.sh)
 #   host-verdict.txt  clean or host-contaminated (scripts/harness/host-verdict.sh)
+#   indices.txt   logs-*/spans-* doc counts and store sizes after the run
 #
 # A host-contaminated run (the Mac swapped the VM's memory back in faster than
 # host-verdict.sh allows) is moved to results/runs-host-contaminated/ and the
@@ -157,6 +158,8 @@ if [[ "${TIMELINE:-0}" == 1 ]]; then
   scripts/harness/timeline-stop.sh "$out" "$tl_start" "$(date +%s)" "${tl_pids[@]}" || true
 fi
 kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-after.txt"
+curl -fsS "$osurl/_cat/indices/logs-*,spans-*?v&bytes=b&h=index,docs.count,store.size,pri.store.size" \
+  >"$out/indices.txt" 2>/dev/null || true
 # Why anything restarted (OOMKilled, Error, ...): the last termination of
 # every container that has one.
 kubectl --context "$ctx" -n "$ns" get pods --no-headers \
