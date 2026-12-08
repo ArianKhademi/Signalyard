@@ -28,10 +28,15 @@ q() {
     >"$out/prom/$1.json" 2>/dev/null || echo "query $1 failed" >&2
 }
 q otelcol_queue_size 'sum by (data_type) (otelcol_exporter_queue_size)'
-q otelcol_sent_rate 'sum by (data_type) (rate({__name__=~"otelcol_exporter_sent_(log_records|spans|metric_points)_total"}[15s]))'
-q otelcol_send_failed 'sum by (__name__) (increase({__name__=~"otelcol_exporter_send_failed_.*_total"}[15s]))'
-q otelcol_enqueue_failed 'sum by (__name__) (increase({__name__=~"otelcol_exporter_enqueue_failed_.*_total"}[15s]))'
-q otelcol_receiver_refused 'sum by (__name__) (increase({__name__=~"otelcol_receiver_refused_.*_total"}[15s]))'
+# rate()/increase() drop __name__, so a single regex query over several
+# metric names fails with "vector cannot contain metrics with the same
+# labelset": query each name on its own.
+for t in log_records spans metric_points; do
+  q "otelcol_sent_rate_$t" "sum by (data_type) (rate(otelcol_exporter_sent_${t}_total[15s]))"
+  q "otelcol_send_failed_$t" "sum(increase(otelcol_exporter_send_failed_${t}_total[15s]))"
+  q "otelcol_enqueue_failed_$t" "sum(increase(otelcol_exporter_enqueue_failed_${t}_total[15s]))"
+  q "otelcol_receiver_refused_$t" "sum(increase(otelcol_receiver_refused_${t}_total[15s]))"
+done
 q consumer_lag 'sum by (signal, partition) (signalyard_consumer_lag_records)'
 q consumer_in_flight 'sum by (signal) (signalyard_consumer_batch_in_flight)'
 q consumer_written_rate 'sum by (signal) (rate(signalyard_consumer_items_written_total[15s]))'
