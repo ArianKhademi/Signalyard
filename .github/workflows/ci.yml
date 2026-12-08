@@ -33,14 +33,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: integration tests (testcontainers: Kafka, OpenSearch, Prometheus)
+      - name: "integration tests (testcontainers: Kafka, OpenSearch, Prometheus)"
         run: go test -tags integration -count=1 -timeout 15m -v ./test/integration/
 
   config:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: alert rules (promtool check + unit tests)
+      - name: "alert rules (promtool check + unit tests)"
         run: make rules-test
       - name: collector config
         run: |
