@@ -76,24 +76,29 @@ func parseMix(s string) (map[string]float64, error) {
 
 func main() {
 	var (
-		endpoint     = flag.String("endpoint", "localhost:4317", "Collector OTLP/gRPC endpoint")
-		rate         = flag.Int("rate", 10000, "target events per second (all signals)")
-		duration     = flag.Duration("duration", time.Minute, "load phase duration")
-		mixFlag      = flag.String("mix", "logs=0.4,traces=0.4,metrics=0.2", "signal mix weights")
-		batch        = flag.Int("batch", 500, "events per OTLP request")
-		workers      = flag.Int("workers", 64, "concurrent senders")
-		conns        = flag.Int("conns", 4, "gRPC connections")
-		series       = flag.Int("metric-series", 2000, "distinct metric series")
-		osURL        = flag.String("opensearch", "http://localhost:9200", "OpenSearch URL (probes and verification)")
-		promURL      = flag.String("prometheus", "http://localhost:9090", "Prometheus URL (probes and verification)")
-		probeRate    = flag.Float64("probe-rate", 100, "latency probes per second per signal")
-		drainTimeout = flag.Duration("drain-timeout", 5*time.Minute, "max wait for storage to catch up after load")
-		giveUp       = flag.Duration("give-up", 2*time.Minute, "stop retrying one OTLP request after this long")
-		scenario     = flag.String("scenario", "baseline", "scenario name for the report")
-		envName      = flag.String("env", "loadtest", "deployment.environment of generated telemetry")
-		out          = flag.String("out", "", "write the JSON report here (default stdout)")
-		verify       = flag.Bool("verify", true, "verify loss and duplicates after the run")
-		probeCSV     = flag.String("probe-csv", "", "write every latency probe (signal, emit, seen, latency) to this CSV")
+		endpoint = flag.String("endpoint", "localhost:4317", "Collector OTLP/gRPC endpoint")
+		rate     = flag.Int("rate", 10000, "target events per second (all signals)")
+		duration = flag.Duration("duration", time.Minute, "load phase duration")
+		mixFlag  = flag.String("mix", "logs=0.4,traces=0.4,metrics=0.2", "signal mix weights")
+		batch    = flag.Int("batch", 500, "events per OTLP request")
+		workers  = flag.Int("workers", 64, "concurrent senders")
+		conns    = flag.Int("conns", 4, "gRPC connections")
+		series   = flag.Int("metric-series", 2000, "distinct metric series")
+		osURL    = flag.String("opensearch", "http://localhost:9200", "OpenSearch URL (probes and verification)")
+		promURL  = flag.String("prometheus", "http://localhost:9090", "Prometheus URL (probes and verification)")
+		// Probing costs OpenSearch a search per signal per interval (a terms
+		// filter over the pending probes, then a fetch of the hits). At
+		// 100 probes/s and 50 ms it used ~20% as much OpenSearch thread time as
+		// indexing (docs/results), so the defaults are 25/s and 100 ms.
+		probeRate     = flag.Float64("probe-rate", 25, "latency probes per second per signal")
+		probeInterval = flag.Duration("probe-interval", 100*time.Millisecond, "how often pending probes are looked up")
+		drainTimeout  = flag.Duration("drain-timeout", 5*time.Minute, "max wait for storage to catch up after load")
+		giveUp        = flag.Duration("give-up", 2*time.Minute, "stop retrying one OTLP request after this long")
+		scenario      = flag.String("scenario", "baseline", "scenario name for the report")
+		envName       = flag.String("env", "loadtest", "deployment.environment of generated telemetry")
+		out           = flag.String("out", "", "write the JSON report here (default stdout)")
+		verify        = flag.Bool("verify", true, "verify loss and duplicates after the run")
+		probeCSV      = flag.String("probe-csv", "", "write every latency probe (signal, emit, seen, latency) to this CSV")
 	)
 	flag.Parse()
 	log := logging.New("signalyard-loadgen", "info")
@@ -119,6 +124,7 @@ func main() {
 	}
 	ledger := loadgen.NewLedger()
 	prober := loadgen.NewProber(osc, *promURL, runID, every, log)
+	prober.Interval = *probeInterval
 	gen, err := loadgen.NewGenerator(loadgen.Config{
 		Endpoint: *endpoint, Rate: *rate, Duration: *duration, Mix: mix, Batch: *batch,
 		Workers: *workers, Connections: *conns, MetricSeries: *series, RunID: runID,
