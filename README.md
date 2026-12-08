@@ -134,7 +134,7 @@ Ports: OTLP `localhost:24317`, OpenSearch `29200`, Prometheus `29090`, Grafana `
 
 The generator is `cmd/loadgen`. It sends a configurable mix of OTLP logs, spans and metric points through the Collector, at a fixed rate, over several gRPC connections. Every event carries `loadgen.run_id`, a per-signal `loadgen.seq` and its emit timestamp.
 
-- **Latency.** Every Nth event per signal is a probe, giving 100 probes/s/signal by default. A poller queries OpenSearch (logs, spans) and Prometheus (metrics) every 50 ms until each probe is visible. The latency is emit-to-queryable, so for OpenSearch it includes the 1 s index refresh. Its resolution is 50 ms plus one query round trip.
+- **Latency.** Every Nth event per signal is a probe, giving 25 probes/s/signal by default. A poller queries OpenSearch (logs, spans) and Prometheus (metrics) every 100 ms until each probe is visible. The latency is emit-to-queryable, so for OpenSearch it includes the 1 s index refresh. Its resolution is 100 ms plus one query round trip. At these settings the probe searches cost OpenSearch 0.5–0.9% of its indexing time.
 - **Loss and duplicates.** Counted exactly, not sampled. After the load, the harness waits for storage to stop changing, then scans every sequence number in windows of 5,000:
   - a sequence that was acknowledged but never stored is *missing*;
   - one stored more than once is a *duplicate*.
@@ -154,7 +154,16 @@ Each run writes `results/runs/<time>-<scenario>-<rate>/`, containing:
 - `timeline.log` (load and fault timestamps);
 - `hardware.txt`;
 - pod restarts before and after the run, with termination reasons;
-- `node.csv`, sampling node pressure, major faults and swap-ins every 5 s.
+- `node.csv`, sampling node pressure, major faults and swap-ins every 5 s;
+- per-pod CPU, OpenSearch indexing/merge/search counters and the consumers' environment;
+- `host.csv` and `host-verdict.txt`: the Mac's own swap-ins and compressor activity every 5 s, and whether the run was **host-contaminated**. That means swap-ins averaging over 100 pages/s, or over 1,000 pages/s in any 5 s interval. Such a run is moved to `results/runs-host-contaminated/`, rerun, and left out of `make results-table`. The VM's memory is the Mac's memory, so a swapping host slows everything in the VM without showing in any guest counter.
+
+`TIMELINE=1` adds a broker-kill timeline:
+- `kafkawatch` leader, ISR, group-state and per-partition lag events;
+- Collector and consumer logs;
+- Prometheus series at 1 s steps.
+
+Read it with `go run ./tools/killtimeline <run dir>`.
 
 `FRESH_INDICES=1` starts a run from empty indices (the campaign does this by default). Grafana is scaled to zero during runs; dashboards read Prometheus afterwards.
 
@@ -164,66 +173,53 @@ The fault fires a third of the way into the load. The chaos scripts in [scripts/
 |---|---|
 | `kill-broker` | `kubectl delete pod signalyard-dual-1 --grace-period=0 --force` (that node is both broker and controller), then waits until Strimzi brings it back Ready |
 | `kill-consumer` | On the node, polls a logs consumer's `signalyard_consumer_batch_in_flight` gauge. 10 ms after it reads 1, the script SIGKILLs the process: the batch is being written and its offsets are not committed. It then records how many duplicates the redelivery rejected |
-| `slow-opensearch` | Adds a toxiproxy latency toxic (500 ms ± 100 ms by default) between the consumers and OpenSearch for a third of the run. `--clear` removes it |
+| `slow-opensearch` | Adds a toxiproxy latency toxic (500 ms ± 100 ms by default) between the consumers and OpenSearch for a third of the run. `--clear` removes it. toxiproxy is only in the consumers' path for this scenario: `run.sh` routes the logs and traces consumers through it first ([toxiproxy-route.sh](scripts/chaos/toxiproxy-route.sh)) and back afterwards |
 | `restart-collector` | `kubectl rollout restart deploy/otelcol`, then waits until the old pod is gone |
 
 ## Results
 
-All numbers come from [docs/results](docs/results/README.md). That page has the per-run tables, the raw reports, the profiles and the method.
+All numbers come from [docs/results](docs/results/README.md). That page has the per-run tables, the raw run folders, the profiles, the method and the runs that were set aside. The broker-kill write-up is in [docs/results/broker-kill-investigation.md](docs/results/broker-kill-investigation.md).
 
-Setup:
+Setup for the current results (2026-12-08, 15:00–16:57 UTC):
 
-- **Machine:** Apple M4 (4P+6E cores, 24 GiB), with a Docker Desktop VM of **10 vCPU and 7.75 GiB**.
-- **Cluster:** a one-node kind cluster running everything, with 3 Kafka nodes, 1 OpenSearch node and 5 consumers.
-- **Load:** the generator ran on the host. The mix was 40% logs, 40% spans and 20% metric points, at each rate for 120 s, twice.
+- **Machine:** Apple M4 (4P+6E cores, **24 GiB**), with a Docker Desktop VM of **10 vCPU and 14 GiB**. No other VM was running, and the Mac's own memory was sampled every 5 s in every run. Not one of the 34 runs was host-contaminated (see below).
+- **Cluster:** a one-node kind cluster running everything: 3 Kafka nodes (512m heap, 1 CPU request each), 1 OpenSearch node (2g heap, one shard per index, 0 replicas, 1 s refresh), the Collector and 5 consumers.
+- **Durability:** `acks=all`, RF 3, `min.insync.replicas=2`, idempotent producer, synchronous translog.
+- **Load:** the generator ran natively on the Mac. The mix was 40% logs, 40% spans and 20% metric points, at each rate for 120 s, **3 runs each**.
 
-Columns:
+Generated with `go run ./tools/resultstable -summary docs/results/runs-20261208-clean/*`. Values are the median (min–max) of 3 runs. Latency is emit-to-queryable for the worst signal. Missing and duplicates are counted exactly, by sequence number, summed over the 3 runs.
 
-- **Acked ev/s:** events the pipeline accepted per second.
-- **p50 / p99:** emit-to-queryable latency for the worst signal.
-- **Missing / duplicates:** counted exactly, by sequence number, after the run.
-
-| Target ev/s | Acked ev/s | p50 ms | p99 ms | Missing | Duplicates |
-|---:|---|---|---|---:|---:|
-| 5,000 | 4,999 · 5,000 | 707 · 707 | 1,711 · 1,710 | 0 | 0 |
-| 10,000 | 9,995 · 9,995 | 705 · 707 | 1,709 · 2,055 | 0 | 0 |
-| 20,000 | 19,987 · 19,986 | 731 · 730 | 1,608 · 1,813 | 0 | 0 |
-| 30,000 | 29,975 · 29,994 | 775 · 744 | 1,763 · 1,673 | 0 | 0 |
-| 40,000 | 39,970 · 39,974 | 797 · 788 | 1,870 · 1,949 | 0 | 0 |
-| 50,000 | 49,972 · 49,981 | 875 · 998 | **2,177 · 3,754** | 0 | 0 |
-
-| Chaos scenario | Rate | Acked ev/s | p50 / p99 ms | Missing | Duplicates stored |
-|---|---:|---:|---|---:|---:|
-| kill-broker (Ready again after 21.5 s) | 20,000 | 19,986 | 783 / 2,345 | 0 | 0 |
-| kill-consumer mid-batch (~1,084 duplicates rejected on redelivery) | 20,000 | 19,987 | 808 / 9,040 | 0 | 0 |
-| slow-opensearch (+500 ms for 40 s) | 20,000 | 19,986 | 955 / 2,350 | 0 | 0 |
-| restart-collector | 20,000 | 19,991 | 733 / 1,959 | 0 | 0 |
-| kill-broker (Ready again after 32.6 s) | 50,000 | 48,624 | 11,670 / 45,532 | 0 | 0 |
+| Runs | Scenario | Target ev/s | n | Acked ev/s median (min–max) | p50 ms | p95 ms | p99 ms | Missing | Duplicates | Probe timeouts | Drain s median (min–max) |
+|---|---|---:|---:|---|---|---|---|---:|---:|---:|---|
+| baseline-30000-clean | baseline | 30000 | 3 | 29990 (29982–29991) | 770 (769–771) | 1353 (1338–1355) | 1619 (1601–1703) | 0 | 0 | 0 | 1 (1–1) |
+| baseline-40000-clean | baseline | 40000 | 3 | 39969 (39969–39973) | 793 (790–803) | 1377 (1332–1453) | 1652 (1628–1740) | 0 | 0 | 0 | 1 (0–1) |
+| baseline-50000-clean | baseline | 50000 | 3 | 49961 (49960–49973) | 815 (815–815) | 1444 (1412–1464) | 1713 (1696–1745) | 0 | 0 | 0 | 0 (0–1) |
+| kill-broker-20000-clean | kill-broker | 20000 | 3 | 19986 (19986–19987) | 753 (731–754) | 1303 (1278–1328) | 1653 (1604–1654) | 0 | 0 | 0 | 0 (0–0) |
+| kill-broker-50000-clean | kill-broker | 50000 | 3 | 49964 (49961–49977) | 845 (815–864) | 1668 (1494–3098) | 2266 (1867–4668) | 0 | 0 | 0 | 1 (0–1) |
+| kill-consumer-20000-clean | kill-consumer | 20000 | 3 | 19991 (19991–19991) | 803 (778–803) | 2006 (1579–4618) | 8910 (8255–9369) | 0 | 0 | 0 | 0 (0–1) |
+| slow-opensearch-20000-clean | slow-opensearch | 20000 | 3 | 19986 (19986–19987) | 976 (929–977) | 1977 (1952–2004) | 2429 (2354–2478) | 0 | 0 | 0 | 1 (0–1) |
+| restart-collector-20000-clean | restart-collector | 20000 | 3 | 19991 (19987–19995) | 729 (728–753) | 1333 (1228–1426) | 1953 (1529–1979) | 0 | 0 | 0 | 0 (0–1) |
 
 Against the targets:
 
 - **50,000 events/s sustained:** met. Each 120 s run accepted 6.0 million events.
-- **p99 under 2 s:** met up to 40,000 ev/s (9 of 10 runs), missed at 50,000 ev/s (2.2 s and 3.8 s).
-- **Zero loss through broker restarts:** met, including a broker kill at 50,000 ev/s.
+- **p99 under 2 s:** met at every rate, including 50,000 ev/s, where all 3 runs were between 1.70 and 1.75 s. On the clean host the node used about 3.3 of its 10 cores at 50k, and the p99 is mostly the 1 s refresh plus batching.
+- **Zero loss through faults:** met. There were 0 missing and 0 duplicates in all 34 runs, including broker kills at 20k and 50k, mid-batch consumer kills (about 1,000 duplicates rejected on redelivery each time), a slow OpenSearch and a Collector restart.
 
-Bottleneck at 50k:
+What changed from the first published numbers, and why:
 
-- **OpenSearch indexing CPU.** OpenSearch used 5.3 of the VM's 10 cores, with its write threads in Lucene indexing and stored-field compression. Node CPU pressure rose from 10% at 40k to 30–43% at 50k.
-- **Not the consumers.** They used 0.1–0.16 cores each.
-- **Not the codec.** Switching to the default codec did not help, so that change was rejected.
-
-The results page also covers two earlier findings:
-
-- **The degraded VM.** An earlier campaign ran on the same VM with full swap, and a background project was taking memory. Latency there was 2.7–71 s even at 5–10k ev/s. Docker Desktop's own auto-update restart ended that state partway through.
-- **Time-prefixed IDs.** A document-ID experiment was rejected.
+- **Broker kill at 50k: p99 45.5 s on 2026-12-07, 2.27 s median now.** The tail was a capacity collapse on a node with no CPU headroom. On 2026-12-08 the headroom was taken mainly by the Mac swapping the VM's memory. The durability-keeping fixes still help on a clean host (median p99 4.85 s before them, 2.27 s after), but the ranges overlap. See [the investigation](docs/results/broker-kill-investigation.md).
+- **A bigger VM made things worse at first.** Raising the VM from 7.75 to 14 GiB over-committed the 24 GiB Mac while another VM and a desktop LLM process were running. The Mac swapped hard: 14,000 swap-ins/s during a run. 50k p99 then ranged from 2.3 s to 154 s with no config change. Freeing host memory, not changing the pipeline, gave the results above. Every run from that period is kept, marked confounded, in [docs/results/runs-20261208-host-pressure](docs/results/runs-20261208-host-pressure). Since then, every run samples the Mac's swap and is set aside and rerun if the host was swapping.
+- **Codec.** LZ4 was briefly made the default on confounded data. A clean paired test at 40k reverted it: best_compression won 3 of 3 pairs, with a p99 median of 1,714 ms against 5,228 ms for LZ4. LZ4 used less CPU and more disk.
 
 ### What a reviewer should poke at
 
-- **One node.** It is one Kubernetes node on one laptop VM. The three Kafka brokers share one disk and kernel, so RF 3 and `min.insync.replicas=2` are exercised against a broker process dying, not a machine or disk failing. OpenSearch is one node with no replicas.
-- **Throughput limit.** The 50k ceiling and the p99 miss come from 10 vCPU shared by Kafka, OpenSearch, Prometheus and Kubernetes. Horizontal scaling (OpenSearch data nodes, shards, more consumers) is the obvious next step and was not tested.
-- **Shared host.** The load generator shares the physical machine. Each rate ran twice, not enough for confidence intervals, and the degraded-VM runs show how much the environment alone moves p99.
-- **Latency resolution.** Latency has 50 ms resolution plus one query round trip. Its floor is set by the 1 s OpenSearch refresh.
-
+- **One node, one laptop.** It is one Kubernetes node in one VM on a 24 GiB Mac. The three Kafka brokers share one disk and kernel, so RF 3 and `min.insync.replicas=2` are exercised against a broker process dying, not a machine or disk failing. OpenSearch is one node with no replicas.
+- **The hardware ceiling is the Mac's RAM.** The pipeline's VM, any other VM and the desktop apps share 24 GiB. When they don't fit, macOS swaps the VM and latency goes from under 2 s to minutes with no change to the pipeline. That happened on 2026-12-08 and is documented. The host-health gate detects it and reruns; it doesn't prevent it.
+- **Throughput limit not found.** 50k used about a third of the node's CPU on a clean host, and higher rates were not run. Horizontal scaling (OpenSearch data nodes, shards, more consumers) was not tested.
+- **Shared machine.** The load generator shares the physical machine. Three runs per configuration is not enough for confidence intervals, and the broker-kill before/after ranges overlap.
+- **Latency resolution.** Latency has 100 ms resolution plus one query round trip. Its floor is set by the 1 s OpenSearch refresh.
+- **Earlier runs kept, not hidden.** The degraded-VM runs, the 2026-12-07 campaign and the host-pressure runs are all in `docs/results`, each labelled with why it is superseded.
 
 ## Operability
 
@@ -288,12 +284,12 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs:
 ## Layout
 
 ```
-cmd/        consumer, queryapi, loadgen
+cmd/        consumer, queryapi, loadgen, kafkawatch (broker-kill timelines)
 internal/   conventions, logging, decode, docid, sink/{opensearch,promrw}, consumer, query, loadgen
 api/        OpenAPI spec
 deploy/     compose/, kind/, k8s/ (Kustomize), alerts/, dashboards/
 scripts/    chaos/, harness/
-tools/      dashgen, resultstable
+tools/      dashgen, resultstable, killtimeline, podcpu
 docs/       conventions, runbooks, results
 test/       integration (testcontainers)
 ```
