@@ -12,7 +12,7 @@ func TestTemplatesCodecAndResourceIndexing(t *testing.T) {
 
 	def := templates(Settings{Shards: 1, RefreshInterval: "1s"})
 	for name, tpl := range def {
-		if got := settings(tpl)["codec"]; got != "default" {
+		if got := settings(tpl)["codec"]; got != "best_compression" {
 			t.Errorf("%s: default codec %v", name, got)
 		}
 		if got := props(tpl)["resource"].(map[string]any)["type"]; got != "flat_object" {
@@ -20,9 +20,9 @@ func TestTemplatesCodecAndResourceIndexing(t *testing.T) {
 		}
 	}
 
-	lean := templates(Settings{Shards: 1, RefreshInterval: "1s", Codec: "best_compression", ResourceNotIndexed: true})
+	lean := templates(Settings{Shards: 1, RefreshInterval: "1s", Codec: "default", ResourceNotIndexed: true})
 	for name, tpl := range lean {
-		if got := settings(tpl)["codec"]; got != "best_compression" {
+		if got := settings(tpl)["codec"]; got != "default" {
 			t.Errorf("%s: codec %v", name, got)
 		}
 		r := props(tpl)["resource"].(map[string]any)
