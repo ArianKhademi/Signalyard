@@ -31,7 +31,7 @@ spec:
             - { name: KAFKA_BROKERS, value: "signalyard-kafka-bootstrap:9092" }
             - name: POD_NAME
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
-            - { name: GOMEMLIMIT, value: 200MiB }
+            - { name: GOMEMLIMIT, value: 400MiB }
             - { name: OPENSEARCH_URL, value: "http://opensearch:9200" }
           ports:
             - { name: admin, containerPort: 9464 }
@@ -45,8 +45,10 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 6
           resources:
-            requests: { cpu: 250m, memory: 64Mi }
-            limits: { memory: 256Mi }
+            requests: { cpu: 250m, memory: 128Mi }
+          # Up to 64 records of ~340 KiB (OTLP logs) per batch, decoded, plus
+          # bounded prefetch (2 fetches x 4 MiB compressed, ~6.6x expanded).
+            limits: { memory: 512Mi }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -79,7 +81,7 @@ spec:
             - { name: KAFKA_BROKERS, value: "signalyard-kafka-bootstrap:9092" }
             - name: POD_NAME
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
-            - { name: GOMEMLIMIT, value: 200MiB }
+            - { name: GOMEMLIMIT, value: 400MiB }
             - { name: OPENSEARCH_URL, value: "http://opensearch:9200" }
           ports:
             - { name: admin, containerPort: 9464 }
@@ -93,8 +95,10 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 6
           resources:
-            requests: { cpu: 250m, memory: 64Mi }
-            limits: { memory: 256Mi }
+            requests: { cpu: 250m, memory: 128Mi }
+          # Up to 64 records of ~340 KiB (OTLP logs) per batch, decoded, plus
+          # bounded prefetch (2 fetches x 4 MiB compressed, ~6.6x expanded).
+            limits: { memory: 512Mi }
 ---
 apiVersion: apps/v1
 kind: Deployment

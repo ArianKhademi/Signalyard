@@ -56,7 +56,7 @@ type Consumer struct {
 // New creates the Kafka client. It does not start consuming.
 func New(cfg Config, proc Processor, m *Metrics, log *slog.Logger) (*Consumer, error) {
 	if cfg.MaxPollRecords <= 0 {
-		cfg.MaxPollRecords = 16
+		cfg.MaxPollRecords = 64
 	}
 	if cfg.FetchMaxBytes <= 0 {
 		cfg.FetchMaxBytes = 4 << 20

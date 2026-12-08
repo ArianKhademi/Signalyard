@@ -93,15 +93,19 @@ func run(log *slog.Logger) error {
 	}
 
 	c, err := consumer.New(consumer.Config{
-		Brokers:        env.List("KAFKA_BROKERS", []string{"localhost:9092"}),
-		Group:          env.String("KAFKA_GROUP", "signalyard-"+sig),
-		Topic:          env.String("KAFKA_TOPIC", "otlp-"+sig),
-		Signal:         sig,
-		ClientID:       env.String("POD_NAME", serviceName+"-"+sig),
-		MaxPollRecords: env.Int("MAX_POLL_RECORDS", 16),
-		// Bounded prefetch: see consumer.Config. With 64 records per poll and
-		// 8 MiB per partition a consumer that fell behind was OOM-killed at
-		// its 256 MiB limit (docs/results/broker-kill-investigation.md).
+		Brokers:  env.List("KAFKA_BROKERS", []string{"localhost:9092"}),
+		Group:    env.String("KAFKA_GROUP", "signalyard-"+sig),
+		Topic:    env.String("KAFKA_TOPIC", "otlp-"+sig),
+		Signal:   sig,
+		ClientID: env.String("POD_NAME", serviceName+"-"+sig),
+		// 64 records per poll lets a consumer that fell behind catch up with
+		// large batches; 16 (tried after the OOM below) capped catch-up and
+		// left 50k ev/s runs behind for good.
+		MaxPollRecords: env.Int("MAX_POLL_RECORDS", 64),
+		// Bounded prefetch: see consumer.Config. With 8 MiB per partition and
+		// no limit on buffered fetches, a consumer that fell behind was
+		// OOM-killed at its 256 MiB limit
+		// (docs/results/broker-kill-investigation.md).
 		FetchMaxBytes:          int32(env.Int("FETCH_MAX_BYTES", 4<<20)),
 		FetchMaxPartitionBytes: int32(env.Int("FETCH_MAX_PARTITION_BYTES", 1<<20)),
 		MaxConcurrentFetches:   env.Int("MAX_CONCURRENT_FETCHES", 2),
