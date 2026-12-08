@@ -83,7 +83,7 @@ func run(dir string) error {
 	// kafkawatch: lag per group (sum over partitions, per sample time), events.
 	var events []string
 	lagAt := map[string]map[time.Time]float64{}
-	if f, err := os.Open(filepath.Join(dir, "kafkawatch.jsonl")); err == nil {
+	if f, err := openRun(dir, "kafkawatch.jsonl"); err == nil {
 		sc := bufio.NewScanner(f)
 		sc.Buffer(make([]byte, 1<<20), 1<<20)
 		for sc.Scan() {
@@ -303,22 +303,34 @@ func readTimeline(path string) (fault, start, end, ready time.Time, err error) {
 	return
 }
 
-func eachCSV(dir, name string, fn func(map[string]string)) error {
-	var r io.Reader
+// openRun opens dir/name, or dir/name.gz decompressed (docs/results keeps
+// the bulky files of a run gzipped).
+func openRun(dir, name string) (io.ReadCloser, error) {
 	f, err := os.Open(filepath.Join(dir, name))
-	if err != nil {
-		g, gerr := os.Open(filepath.Join(dir, name+".gz"))
-		if gerr != nil {
-			return err
-		}
-		defer g.Close()
-		if r, err = gzip.NewReader(g); err != nil {
-			return err
-		}
-	} else {
-		defer f.Close()
-		r = f
+	if err == nil {
+		return f, nil
 	}
+	g, gerr := os.Open(filepath.Join(dir, name+".gz"))
+	if gerr != nil {
+		return nil, err
+	}
+	z, zerr := gzip.NewReader(g)
+	if zerr != nil {
+		g.Close()
+		return nil, zerr
+	}
+	return struct {
+		io.Reader
+		io.Closer
+	}{z, g}, nil
+}
+
+func eachCSV(dir, name string, fn func(map[string]string)) error {
+	r, err := openRun(dir, name)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
 	cr := csv.NewReader(r)
 	cr.FieldsPerRecord = -1
 	head, err := cr.Read()
@@ -342,7 +354,12 @@ func eachCSV(dir, name string, fn func(map[string]string)) error {
 }
 
 func promCol(dir, name, _ string, fn func(map[string]string, time.Time, float64)) {
-	b, err := os.ReadFile(filepath.Join(dir, "prom", name+".json"))
+	r, err := openRun(filepath.Join(dir, "prom"), name+".json")
+	if err != nil {
+		return
+	}
+	b, err := io.ReadAll(r)
+	r.Close()
 	if err != nil {
 		return
 	}

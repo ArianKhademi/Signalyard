@@ -9,8 +9,10 @@ package main
 
 import (
 	"bufio"
+	"compress/gzip"
 	"encoding/csv"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -41,12 +43,24 @@ func main() {
 		}
 		f.Close()
 	}
+	var r io.Reader
 	f, err := os.Open(filepath.Join(dir, "pods-cpu.csv"))
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		// docs/results keeps it gzipped.
+		g, gerr := os.Open(filepath.Join(dir, "pods-cpu.csv.gz"))
+		if gerr != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		f = g
+		if r, err = gzip.NewReader(g); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	} else {
+		r = f
 	}
-	recs, err := csv.NewReader(f).ReadAll()
+	recs, err := csv.NewReader(r).ReadAll()
 	f.Close()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
