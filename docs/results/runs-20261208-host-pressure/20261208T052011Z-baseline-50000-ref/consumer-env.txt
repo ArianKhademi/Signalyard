@@ -1,0 +1,3 @@
+consumer-logs SIGNAL=logs KAFKA_BROKERS=signalyard-kafka-bootstrap:9092 POD_NAME= GOMEMLIMIT=200MiB OPENSEARCH_URL=http://opensearch:9200 
+consumer-traces SIGNAL=traces KAFKA_BROKERS=signalyard-kafka-bootstrap:9092 POD_NAME= GOMEMLIMIT=200MiB OPENSEARCH_URL=http://opensearch:9200 
+consumer-metrics SIGNAL=metrics MAX_POLL_RECORDS=256 KAFKA_BROKERS=signalyard-kafka-bootstrap:9092 POD_NAME= GOMEMLIMIT=200MiB PROMETHEUS_WRITE_URL=http://prometheus:9090/api/v1/write 

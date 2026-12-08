@@ -1,0 +1,33 @@
+captured_at: 2026-12-08T07:53:43Z
+host_model: Mac16,10
+host_cpu: Apple M4
+host_cores: 10 (4 performance, 6 efficiency)
+host_memory_gib: 24
+host_os: macOS 26.6.2
+docker_vm: Docker Desktop, 10 CPUs, 13.63 GiB, kernel 7.0.14-linuxkit
+docker_version: 29.10.1
+kind_version: kind v0.33.0 go1.27.0 darwin/arm64
+kubernetes_nodes:
+  - signalyard-control-plane: cpu=10 memory=14293000Ki kubelet=v1.37.0
+images:
+  - ghcr.io/shopify/toxiproxy:2.13.0
+  - opensearchproject/opensearch:3.10.1
+  - otel/opentelemetry-collector-contrib:0.166.0
+  - prom/prometheus:v3.16.0
+  - quay.io/strimzi/kafka:1.3.1-kafka-4.3.2
+  - quay.io/strimzi/operator:1.3.1
+  - signalyard:dev
+docker_vm_containers (name cpu mem, one sample):
+- rigforge-minio-1 3.07% 97MiB / 13.63GiB
+- rigforge-postgres-1 2.29% 14.67MiB / 13.63GiB
+- rigforge-redis-1 2.21% 14.18MiB / 13.63GiB
+- signalyard-control-plane 100.96% 7.745GiB / 13.63GiB
+- splatbox-api-1 0.00% 12.76MiB / 13.63GiB
+- splatbox-redis-1 0.64% 8.133MiB / 13.63GiB
+- splatbox-web-1 0.00% 4.324MiB / 13.63GiB
+- splatbox-worker-1 0.00% 60.29MiB / 13.63GiB
+- supabase_auth_Resolve 0.00% 20.1MiB / 13.63GiB
+- supabase_db_Resolve 1.68% 36.15MiB / 13.63GiB
+- supabase_inbucket_Resolve 0.00% 14.77MiB / 13.63GiB
+- supabase_kong_Resolve 0.06% 10.18MiB / 13.63GiB
+- supabase_rest_Resolve 0.05% 27.35MiB / 13.63GiB

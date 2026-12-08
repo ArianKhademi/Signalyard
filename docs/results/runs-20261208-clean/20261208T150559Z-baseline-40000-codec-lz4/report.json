@@ -1,0 +1,104 @@
+{
+  "run_id": "baseline-1796742374",
+  "scenario": "baseline",
+  "started_at": "2026-12-08T15:06:14.234188Z",
+  "load_ended_at": "2026-12-08T15:08:14.316342Z",
+  "config": {
+    "batch": 500,
+    "connections": 4,
+    "duration_s": 120,
+    "endpoint": "localhost:24317",
+    "metric_series": 2000,
+    "mix": {
+      "logs": 0.4,
+      "metrics": 0.2,
+      "traces": 0.4
+    },
+    "probe_every": {
+      "logs": 640,
+      "metrics": 320,
+      "traces": 640
+    },
+    "probe_interval_ms": 100,
+    "rate": 40000,
+    "workers": 64
+  },
+  "load": {
+    "requests": 9601,
+    "retries": 0,
+    "failed_requests": 0,
+    "seconds": 120.080271625
+  },
+  "acked_events_per_sec": 39977.4245597273,
+  "drain_seconds": 0.128325583,
+  "signals": {
+    "logs": {
+      "emitted": 1920500,
+      "acked": 1920500,
+      "failed": 0,
+      "stored_distinct": 1920500,
+      "missing": 0,
+      "duplicates": 0,
+      "stored_unacked": 0,
+      "verified": true,
+      "latency": {
+        "probes": 3001,
+        "timeouts": 0,
+        "query_errors": 1,
+        "p50_ms": 804.534,
+        "p95_ms": 1602.994,
+        "p99_ms": 2874.541,
+        "max_ms": 3788.471
+      }
+    },
+    "metrics": {
+      "emitted": 960000,
+      "acked": 960000,
+      "failed": 0,
+      "stored_distinct": 960000,
+      "missing": 0,
+      "duplicates": 0,
+      "stored_unacked": 0,
+      "verified": true,
+      "latency": {
+        "probes": 4042,
+        "timeouts": 0,
+        "query_errors": 0,
+        "p50_ms": 150.788,
+        "p95_ms": 238.698,
+        "p99_ms": 327.693,
+        "max_ms": 751.381
+      }
+    },
+    "traces": {
+      "emitted": 1920000,
+      "acked": 1920000,
+      "failed": 0,
+      "stored_distinct": 1920000,
+      "missing": 0,
+      "duplicates": 0,
+      "stored_unacked": 0,
+      "verified": true,
+      "latency": {
+        "probes": 3000,
+        "timeouts": 0,
+        "query_errors": 0,
+        "p50_ms": 878.18,
+        "p95_ms": 3966.886,
+        "p99_ms": 5227.902,
+        "max_ms": 5978.837
+      }
+    }
+  },
+  "totals": {
+    "acked": 4800500,
+    "failed": 0,
+    "missing": 0,
+    "duplicates": 0
+  },
+  "generator_host": {
+    "goarch": "arm64",
+    "goos": "darwin",
+    "num_cpu": "10"
+  }
+}

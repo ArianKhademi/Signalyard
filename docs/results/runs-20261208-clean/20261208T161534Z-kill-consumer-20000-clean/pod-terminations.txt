@@ -1,0 +1,8 @@
+consumer-logs-5b94745cd4-2cfxb                3     Error     137      2026-12-08T16:16:28Z
+prometheus-0                                  4     Unknown   255      2026-12-08T07:03:37Z
+signalyard-dual-0                             1     Unknown   255      2026-12-08T07:03:37Z
+signalyard-dual-2                             1     Unknown   255      2026-12-08T07:03:37Z
+signalyard-entity-operator-6f666f54cd-vj4mv   13    Error     1        2026-12-08T07:04:08Z
+signalyard-kafka-exporter-765456bd59-kqjdc    8     Error     255      2026-12-08T07:04:02Z
+strimzi-cluster-operator-9c5c6c75b-ljhn8      12    Unknown   255      2026-12-08T07:03:37Z
+toxiproxy-bb79b9694-gq9s2                     4     Unknown   255      2026-12-08T07:03:37Z

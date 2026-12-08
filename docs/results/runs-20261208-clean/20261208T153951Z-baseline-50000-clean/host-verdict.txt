@@ -1,0 +1,1 @@
+clean: swap-ins mean 6/s, peak 38/s (limits 100, 1000); compressions mean 302/s; min free 73%; swap used 1944.62 MB at end; 161 s sampled

@@ -1,0 +1,7 @@
+2026-12-08T16:21:41.690Z chaos.route toxiproxy=on opensearch_url=http://toxiproxy:9201
+2026-12-08T16:21:56.735Z load.start scenario=slow-opensearch rate=20000 duration_s=120
+2026-12-08T16:22:36.843Z chaos.start slow-opensearch latency_ms=500 jitter_ms=100 seconds=40
+2026-12-08T16:22:36.934Z chaos.fault slow-opensearch toxic=added
+2026-12-08T16:23:17.044Z chaos.recovered slow-opensearch toxic=removed
+2026-12-08T16:24:15.604Z load.done scenario=slow-opensearch loadgen_exit=0
+2026-12-08T16:24:18.092Z chaos.route toxiproxy=off opensearch_url=http://opensearch:9200

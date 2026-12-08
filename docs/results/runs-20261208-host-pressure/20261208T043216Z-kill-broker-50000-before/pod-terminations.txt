@@ -1,0 +1,15 @@
+consumer-logs-76457b8bf7-5psbp                1     Unknown   255      2026-12-08T04:25:54Z
+consumer-logs-76457b8bf7-q2wg6                1     Unknown   255      2026-12-08T04:25:54Z
+consumer-metrics-cc8b444c-fcd2t               1     Unknown   255      2026-12-08T04:25:54Z
+consumer-traces-bb7bff795-bp2bd               1     Unknown   255      2026-12-08T04:25:54Z
+consumer-traces-bb7bff795-pm9qk               1     Unknown   255      2026-12-08T04:25:54Z
+opensearch-0                                  1     Unknown   255      2026-12-08T04:25:54Z
+otelcol-6fb7f8bbd5-vbhvb                      1     Unknown   255      2026-12-08T04:25:54Z
+prometheus-0                                  3     Unknown   255      2026-12-08T04:25:54Z
+queryapi-7599d7c644-rqdvn                     1     Unknown   255      2026-12-08T04:25:54Z
+signalyard-dual-0                             1     Unknown   255      2026-12-08T04:25:54Z
+signalyard-dual-2                             1     Unknown   255      2026-12-08T04:25:54Z
+signalyard-entity-operator-6f666f54cd-vj4mv   10    Error     1        2026-12-08T04:26:18Z
+signalyard-kafka-exporter-765456bd59-kqjdc    5     Error     255      2026-12-08T04:26:36Z
+strimzi-cluster-operator-9c5c6c75b-ljhn8      10    Unknown   255      2026-12-08T04:25:54Z
+toxiproxy-bb79b9694-gq9s2                     3     Unknown   255      2026-12-08T04:25:54Z

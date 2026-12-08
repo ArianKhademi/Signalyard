@@ -1,0 +1,2 @@
+2026-12-08T15:09:08.321Z load.start scenario=baseline rate=40000 duration_s=120
+2026-12-08T15:11:37.567Z load.done scenario=baseline loadgen_exit=0
