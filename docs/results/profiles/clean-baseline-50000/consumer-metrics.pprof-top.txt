@@ -1,0 +1,38 @@
+File: consumer
+Build ID: d447476fc9abc74ad7d31debd561d623050728c3
+Type: cpu
+Time: 2026-12-08 10:50:23 EST
+Duration: 30s, Total samples = 1.39s ( 4.63%)
+Showing nodes accounting for 0.82s, 58.99% of 1.39s total
+Showing top 30 nodes out of 365
+      flat  flat%   sum%        cum   cum%
+     0.13s  9.35%  9.35%      0.13s  9.35%  internal/runtime/syscall/linux.Syscall6
+     0.13s  9.35% 18.71%      0.13s  9.35%  runtime.futex
+     0.06s  4.32% 23.02%      0.06s  4.32%  runtime.memclrNoHeapPointers
+     0.05s  3.60% 26.62%      0.31s 22.30%  runtime.mallocgc
+     0.05s  3.60% 30.22%      0.05s  3.60%  runtime.memmove
+     0.03s  2.16% 32.37%      0.25s 17.99%  google.golang.org/protobuf/internal/impl.(*MessageInfo).unmarshalPointerEager
+     0.03s  2.16% 34.53%      0.04s  2.88%  runtime.mallocgcSmallNoScanSC4
+     0.03s  2.16% 36.69%      0.04s  2.88%  runtime.resolveTypeOff
+     0.02s  1.44% 38.13%      0.02s  1.44%  internal/runtime/maps.(*Map).getWithoutKeySmallFastStr
+     0.02s  1.44% 39.57%      0.04s  2.88%  reflect.implements
+     0.02s  1.44% 41.01%      0.02s  1.44%  runtime.(*fixalloc).alloc
+     0.02s  1.44% 42.45%      0.02s  1.44%  runtime.(*mspan).init
+     0.02s  1.44% 43.88%      0.02s  1.44%  runtime.findfunc
+     0.02s  1.44% 45.32%      0.02s  1.44%  runtime.madvise
+     0.02s  1.44% 46.76%      0.03s  2.16%  runtime.mallocgcSmallScanNoHeaderSC2
+     0.02s  1.44% 48.20%      0.02s  1.44%  runtime.releasem (inline)
+     0.02s  1.44% 49.64%      0.02s  1.44%  runtime.typePointers.next
+     0.01s  0.72% 50.36%      0.01s  0.72%  gcWriteBarrier
+     0.01s  0.72% 51.08%      0.05s  3.60%  github.com/ArianKhademi/signalyard/internal/conventions.SanitizeLabelName
+     0.01s  0.72% 51.80%      0.01s  0.72%  github.com/ArianKhademi/signalyard/internal/decode.(*seriesBuilder).add.func1
+     0.01s  0.72% 52.52%      0.01s  0.72%  github.com/ArianKhademi/signalyard/internal/decode.(*seriesBuilder).result
+     0.01s  0.72% 53.24%      0.11s  7.91%  github.com/ArianKhademi/signalyard/internal/decode.labelsFor
+     0.01s  0.72% 53.96%      0.01s  0.72%  github.com/klauspost/compress/s2.encodeSnappyBetterBlockAsm12B
+     0.01s  0.72% 54.68%      0.01s  0.72%  github.com/twmb/franz-go/pkg/kgo.(*Client).CommitRecords
+     0.01s  0.72% 55.40%      0.01s  0.72%  github.com/twmb/franz-go/pkg/kgo.(*fetchManager).manageFetchConcurrency
+     0.01s  0.72% 56.12%      0.01s  0.72%  github.com/twmb/franz-go/pkg/kgo.NewClient.func1
+     0.01s  0.72% 56.83%      0.06s  4.32%  github.com/twmb/franz-go/pkg/kgo.ProcessFetchPartition
+     0.01s  0.72% 57.55%      0.01s  0.72%  github.com/twmb/franz-go/pkg/kgo.growStack
+     0.01s  0.72% 58.27%      0.01s  0.72%  github.com/twmb/franz-go/pkg/kmsg.(*FetchResponse).readFrom
+     0.01s  0.72% 58.99%      0.02s  1.44%  google.golang.org/protobuf/encoding/protowire.AppendVarint

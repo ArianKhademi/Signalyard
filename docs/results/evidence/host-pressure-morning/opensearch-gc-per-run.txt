@@ -1,0 +1,11 @@
+OpenSearch GC pauses per baseline run (from the container's logs/gc.log), against each run's p99 and node CPU pressure
+run                                  p99_ms pauses  gc_ms  gc_% max_ms >100ms cpu_psi_max
+20261208T033148Z-baseline-30000        2536    544   2566   1.8    115      2        14.2
+20261208T033441Z-baseline-30000        7375    694   4735   3.1    245      4        46.8
+20261208T033742Z-baseline-30000        2062    440   1967   1.4     59      0        17.3
+20261208T034031Z-baseline-40000        3548    615   3872   2.4     86      0        37.7
+20261208T034341Z-baseline-40000        6475    552   2280   1.6     45      0        16.7
+20261208T034635Z-baseline-40000        2495    686   3018   2.0    193      1        20.4
+20261208T034932Z-baseline-50000       13649    794   5160   2.9    127      3        59.0
+20261208T035257Z-baseline-50000        2309    586   2862   1.7     36      0        27.8
+20261208T035613Z-baseline-50000        2449    587   2328   1.5     34      0        21.6

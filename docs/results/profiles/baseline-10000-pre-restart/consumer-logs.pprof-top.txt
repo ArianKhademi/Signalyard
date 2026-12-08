@@ -1,0 +1,39 @@
+File: consumer
+Build ID: d29fcf192485a6b641bbc59dc55c4cb9cff9b60c
+Type: cpu
+Time: 2026-12-07 16:21:48 EST
+Duration: 30s, Total samples = 2.42s ( 8.07%)
+Showing nodes accounting for 1.59s, 65.70% of 2.42s total
+Dropped 230 nodes (cum <= 0.01s)
+Showing top 30 nodes out of 294
+      flat  flat%   sum%        cum   cum%
+     0.60s 24.79% 24.79%      0.60s 24.79%  runtime.memclrNoHeapPointers
+     0.11s  4.55% 29.34%      0.11s  4.55%  runtime.asyncPreempt
+     0.10s  4.13% 33.47%      0.10s  4.13%  runtime.memmove
+     0.07s  2.89% 36.36%      0.07s  2.89%  internal/runtime/syscall/linux.Syscall6
+     0.06s  2.48% 38.84%      0.10s  4.13%  runtime.mallocgcSmallScanNoHeaderSC2
+     0.05s  2.07% 40.91%      0.46s 19.01%  encoding/json/v2.makeStructArshaler.func2
+     0.04s  1.65% 42.56%      0.05s  2.07%  runtime.tryDeferToSpanScan
+     0.03s  1.24% 43.80%      0.03s  1.24%  encoding/json/internal/jsonflags.Flags.Get
+     0.03s  1.24% 45.04%      0.04s  1.65%  encoding/json/internal/jsonwire.AppendQuote
+     0.03s  1.24% 46.28%      0.03s  1.24%  internal/strconv.formatBase10
+     0.03s  1.24% 47.52%      0.06s  2.48%  reflect.Value.Elem
+     0.03s  1.24% 48.76%      0.03s  1.24%  runtime.(*mspan).moveInlineMarks
+     0.03s  1.24% 50.00%      0.03s  1.24%  runtime.(*mspan).writeHeapBitsSmall
+     0.03s  1.24% 51.24%      0.05s  2.07%  runtime.(*spanSet).pop
+     0.03s  1.24% 52.48%      0.03s  1.24%  runtime.futex
+     0.03s  1.24% 53.72%      0.09s  3.72%  runtime.mallocgcSmallScanNoHeaderSC6
+     0.03s  1.24% 54.96%      0.04s  1.65%  unicode/utf8.Valid
+     0.02s  0.83% 55.79%      0.03s  1.24%  encoding/json/jsontext.(*encoderState).reset
+     0.02s  0.83% 56.61%      0.02s  0.83%  github.com/pierrec/lz4/v4/internal/lz4block.decodeBlock
+     0.02s  0.83% 57.44%      0.02s  0.83%  google.golang.org/protobuf/encoding/protowire.ConsumeVarint
+     0.02s  0.83% 58.26%      0.02s  0.83%  internal/runtime/atomic.(*UnsafePointer).Load (inline)
+     0.02s  0.83% 59.09%      0.03s  1.24%  reflect.Value.NumMethod
+     0.02s  0.83% 59.92%      0.04s  1.65%  reflect.typedmemmove
+     0.02s  0.83% 60.74%      0.02s  0.83%  runtime.(*fixalloc).alloc
+     0.02s  0.83% 61.57%      0.02s  0.83%  runtime.(*spanInlineMarkBits).init
+     0.02s  0.83% 62.40%      0.02s  0.83%  runtime.(*unwinder).resolveInternal
+     0.02s  0.83% 63.22%      0.02s  0.83%  runtime.madvise
+     0.02s  0.83% 64.05%      0.05s  2.07%  runtime.mallocgcSmallScanNoHeaderSC5
+     0.02s  0.83% 64.88%      0.03s  1.24%  runtime.mapaccess1_fast64
+     0.02s  0.83% 65.70%      0.02s  0.83%  runtime.nanotime

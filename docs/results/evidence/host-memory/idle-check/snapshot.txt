@@ -1,0 +1,38 @@
+Tue Dec  8 15:01:57 UTC 2026
+vm.swapusage: total = 3072.00M  used = 2160.62M  free = 911.38M  (encrypted)
+kern.memorystatus_level: 72
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                     4181.
+Pages active:                                 557594.
+Pages inactive:                               556445.
+Pages speculative:                               372.
+Pages throttled:                                   0.
+Pages wired down:                             135940.
+Pages purgeable:                                1262.
+"Translation faults":                     4020782808.
+Pages copy-on-write:                        30549723.
+Pages zero filled:                         372260554.
+Pages reactivated:                        2702045542.
+Pages purged:                               88641379.
+File-backed pages:                            392415.
+Anonymous pages:                              721996.
+Pages stored in compressor:                   905987.
+Pages occupied by compressor:                 283581.
+Decompressions:                           2396614531.
+Compressions:                             2419061007.
+Pageins:                                    73872872.
+Pageouts:                                    1335067.
+Swapins:                                    14580953.
+Swapouts:                                   15092056.
+Processes: 474 total, 2 running, 472 sleeping, 2936 threads 
+2026/12/08 10:01:57
+Load Avg: 3.80, 3.87, 3.88 
+CPU usage: 5.88% user, 11.11% sys, 83.0% idle 
+SharedLibs: 773M resident, 136M data, 110M linkedit.
+MemRegions: 230309 total, 2696M resident, 81M private, 9366M shared.
+PhysMem: 23G used (2124M wired, 4431M compressor), 70M unused.
+VM: 206T vsize, 6144M framework vsize, 14580953(0) swapins, 15092056(0) swapouts.
+Networks: packets: 63823673/116G in, 31392911/76G out.
+Disks: 141953428/3242G read, 40646860/1302G written.
+
+(per-process listing removed from the published copy)

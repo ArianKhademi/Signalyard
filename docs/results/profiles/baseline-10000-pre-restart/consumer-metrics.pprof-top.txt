@@ -1,0 +1,39 @@
+File: consumer
+Build ID: d29fcf192485a6b641bbc59dc55c4cb9cff9b60c
+Type: cpu
+Time: 2026-12-07 16:21:49 EST
+Duration: 30.01s, Total samples = 2.34s ( 7.80%)
+Showing nodes accounting for 1.41s, 60.26% of 2.34s total
+Dropped 184 nodes (cum <= 0.01s)
+Showing top 30 nodes out of 291
+      flat  flat%   sum%        cum   cum%
+     0.39s 16.67% 16.67%      0.39s 16.67%  runtime.memclrNoHeapPointers
+     0.13s  5.56% 22.22%      0.20s  8.55%  runtime.(*mspan).moveInlineMarks
+     0.12s  5.13% 27.35%      0.12s  5.13%  runtime.(*spanInlineMarkBits).init
+     0.08s  3.42% 30.77%      0.08s  3.42%  internal/runtime/syscall/linux.Syscall6
+     0.05s  2.14% 32.91%      0.05s  2.14%  runtime.nanotime
+     0.04s  1.71% 34.62%      0.06s  2.56%  runtime.(*stkframe).getStackMap
+     0.04s  1.71% 36.32%      0.04s  1.71%  runtime.futex
+     0.04s  1.71% 38.03%      0.08s  3.42%  runtime.mallocgcSmallScanNoHeaderSC6
+     0.04s  1.71% 39.74%      0.04s  1.71%  runtime.tryDeferToSpanScan
+     0.03s  1.28% 41.03%      0.04s  1.71%  runtime.(*mspan).writeHeapBitsSmall
+     0.03s  1.28% 42.31%      0.03s  1.28%  runtime.asyncPreempt
+     0.03s  1.28% 43.59%      0.03s  1.28%  runtime.madvise
+     0.03s  1.28% 44.87%      0.05s  2.14%  runtime.mallocgcTinySC2
+     0.03s  1.28% 46.15%      0.03s  1.28%  runtime.memmove
+     0.03s  1.28% 47.44%      0.04s  1.71%  runtime.resolveTypeOff
+     0.02s  0.85% 48.29%      0.18s  7.69%  github.com/ArianKhademi/signalyard/internal/decode.labelsFor
+     0.02s  0.85% 49.15%      0.02s  0.85%  github.com/klauspost/compress/s2.encodeSnappyBetterBlockAsm12B
+     0.02s  0.85% 50.00%      0.35s 14.96%  google.golang.org/protobuf/internal/impl.(*MessageInfo).unmarshalPointerEager
+     0.02s  0.85% 50.85%      0.02s  0.85%  reflect.elem
+     0.02s  0.85% 51.71%      0.02s  0.85%  runtime.(*mspan).countAlloc
+     0.02s  0.85% 52.56%      0.02s  0.85%  runtime.acquirem (inline)
+     0.02s  0.85% 53.42%      0.02s  0.85%  runtime.gcResetMarkState.func1
+     0.02s  0.85% 54.27%      0.14s  5.98%  runtime.mallocgcSmallScanNoHeader
+     0.02s  0.85% 55.13%      0.05s  2.14%  runtime.mallocgcSmallScanNoHeaderSC7
+     0.02s  0.85% 55.98%      0.05s  2.14%  runtime.mapassign_faststr
+     0.02s  0.85% 56.84%      0.02s  0.85%  runtime.nextFreeFast (inline)
+     0.02s  0.85% 57.69%      0.02s  0.85%  runtime.osyield
+     0.02s  0.85% 58.55%      0.04s  1.71%  runtime.pcvalue
+     0.02s  0.85% 59.40%      0.02s  0.85%  runtime.procyieldAsm
+     0.02s  0.85% 60.26%      0.02s  0.85%  runtime.stackcache_clear

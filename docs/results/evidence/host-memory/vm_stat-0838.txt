@@ -1,0 +1,51 @@
+Tue Dec  8 08:35:56 UTC 2026
+vm.swapusage: total = 10240.00M  used = 8663.75M  free = 1576.25M  (encrypted)
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                     3792.
+Pages active:                                 296519.
+Pages inactive:                               273365.
+Pages speculative:                             21947.
+Pages throttled:                                   0.
+Pages wired down:                             200060.
+Pages purgeable:                                  24.
+"Translation faults":                     3492416370.
+Pages copy-on-write:                        28625523.
+Pages zero filled:                         343639301.
+Pages reactivated:                        2266540911.
+Pages purged:                               82743546.
+File-backed pages:                            162982.
+Anonymous pages:                              428849.
+Pages stored in compressor:                  2172955.
+Pages occupied by compressor:                 742559.
+Decompressions:                           2054457880.
+Compressions:                             2075944272.
+Pageins:                                    70953686.
+Pageouts:                                    1252949.
+Swapins:                                    11353870.
+Swapouts:                                   12067156.
+Tue Dec  8 08:36:06 UTC 2026
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                     1187.
+Pages active:                                 242656.
+Pages inactive:                               235298.
+Pages speculative:                              6048.
+Pages throttled:                                   0.
+Pages wired down:                             326689.
+Pages purgeable:                                   0.
+"Translation faults":                     3494561302.
+Pages copy-on-write:                        28633265.
+Pages zero filled:                         343687073.
+Pages reactivated:                        2267614507.
+Pages purged:                               82757991.
+File-backed pages:                            150060.
+Anonymous pages:                              333942.
+Pages stored in compressor:                  2143527.
+Pages occupied by compressor:                 726057.
+Decompressions:                           2056120582.
+Compressions:                             2077588271.
+Pageins:                                    70957731.
+Pageouts:                                    1253027.
+Swapins:                                    11495312.
+Swapouts:                                   12176551.
+
+(per-process listing removed from the published copy)

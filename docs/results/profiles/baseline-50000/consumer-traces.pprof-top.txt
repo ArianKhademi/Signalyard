@@ -1,0 +1,39 @@
+File: consumer
+Build ID: d29fcf192485a6b641bbc59dc55c4cb9cff9b60c
+Type: cpu
+Time: 2026-12-07 18:50:22 EST
+Duration: 30.03s, Total samples = 4.03s (13.42%)
+Showing nodes accounting for 2.18s, 54.09% of 4.03s total
+Dropped 262 nodes (cum <= 0.02s)
+Showing top 30 nodes out of 242
+      flat  flat%   sum%        cum   cum%
+     0.43s 10.67% 10.67%      0.43s 10.67%  runtime.memclrNoHeapPointers
+     0.19s  4.71% 15.38%      0.20s  4.96%  encoding/json/internal/jsonwire.AppendQuote
+     0.14s  3.47% 18.86%      0.14s  3.47%  internal/runtime/syscall/linux.Syscall6
+     0.14s  3.47% 22.33%      0.14s  3.47%  runtime.memmove
+     0.12s  2.98% 25.31%      0.92s 22.83%  encoding/json/v2.makeStructArshaler.func2
+     0.10s  2.48% 27.79%      0.16s  3.97%  runtime.freeDeadSpanSPMCs
+     0.10s  2.48% 30.27%      0.10s  2.48%  runtime.madvise
+     0.09s  2.23% 32.51%      0.10s  2.48%  runtime.tryDeferToSpanScan
+     0.08s  1.99% 34.49%      0.10s  2.48%  runtime.unlock2
+     0.07s  1.74% 36.23%      0.07s  1.74%  runtime.lock2
+     0.06s  1.49% 37.72%      0.06s  1.49%  github.com/pierrec/lz4/v4/internal/lz4block.decodeBlock
+     0.06s  1.49% 39.21%      0.63s 15.63%  runtime.mallocgc
+     0.05s  1.24% 40.45%      0.18s  4.47%  time.Time.appendFormat
+     0.04s  0.99% 41.44%      0.06s  1.49%  internal/runtime/maps.(*Map).putSlotSmallFastStr
+     0.04s  0.99% 42.43%      0.04s  0.99%  runtime.asyncPreempt
+     0.04s  0.99% 43.42%      0.09s  2.23%  runtime.mallocgcSmallScanNoHeaderSC2
+     0.04s  0.99% 44.42%      0.05s  1.24%  time.nextStdChunk
+     0.03s  0.74% 45.16%      0.03s  0.74%  encoding/json/internal/jsonflags.Flags.Get (partial-inline)
+     0.03s  0.74% 45.91%      0.51s 12.66%  encoding/json/v2.makeMapArshaler.func2
+     0.03s  0.74% 46.65%      0.35s  8.68%  google.golang.org/protobuf/internal/impl.(*MessageInfo).unmarshalPointerEager
+     0.03s  0.74% 47.39%      0.06s  1.49%  google.golang.org/protobuf/internal/impl.Export.EnumStringOf
+     0.03s  0.74% 48.14%      0.03s  0.74%  reflect.Value.lenNonSlice
+     0.03s  0.74% 48.88%      0.03s  0.74%  runtime.(*consistentHeapStats).acquire
+     0.03s  0.74% 49.63%      0.03s  0.74%  runtime.(*mspan).moveInlineMarks
+     0.03s  0.74% 50.37%      0.03s  0.74%  runtime.(*mspan).writeHeapBitsSmall
+     0.03s  0.74% 51.12%      0.03s  0.74%  runtime.futex
+     0.03s  0.74% 51.86%      0.03s  0.74%  runtime.mallocgcSmallNoScanSlowPath
+     0.03s  0.74% 52.61%      0.03s  0.74%  runtime.mallocgcSmallNoscan
+     0.03s  0.74% 53.35%      0.03s  0.74%  runtime.mallocgcSmallScanNoHeaderSC5
+     0.03s  0.74% 54.09%      0.06s  1.49%  runtime.mallocgcTinySC2

@@ -1,0 +1,38 @@
+File: consumer
+Build ID: d447476fc9abc74ad7d31debd561d623050728c3
+Type: cpu
+Time: 2026-12-08 10:50:23 EST
+Duration: 30s, Total samples = 1920ms ( 6.40%)
+Showing nodes accounting for 1110ms, 57.81% of 1920ms total
+Showing top 30 nodes out of 394
+      flat  flat%   sum%        cum   cum%
+     170ms  8.85%  8.85%      170ms  8.85%  runtime.memclrNoHeapPointers
+      70ms  3.65% 12.50%       70ms  3.65%  encoding/json/internal/jsonwire.AppendQuote
+      70ms  3.65% 16.15%       70ms  3.65%  runtime.futex
+      70ms  3.65% 19.79%       70ms  3.65%  runtime.memmove
+      70ms  3.65% 23.44%       70ms  3.65%  runtime.typePointers.next
+      60ms  3.12% 26.56%       60ms  3.12%  internal/runtime/syscall/linux.Syscall6
+      50ms  2.60% 29.17%       90ms  4.69%  time.Time.appendFormat
+      40ms  2.08% 31.25%      450ms 23.44%  encoding/json/v2.makeStructArshaler.func2
+      30ms  1.56% 32.81%      230ms 11.98%  google.golang.org/protobuf/internal/impl.(*MessageInfo).unmarshalPointerEager
+      30ms  1.56% 34.38%      120ms  6.25%  runtime.growslice
+      30ms  1.56% 35.94%       30ms  1.56%  runtime.madvise
+      30ms  1.56% 37.50%      350ms 18.23%  runtime.mallocgc
+      30ms  1.56% 39.06%       50ms  2.60%  runtime.mallocgcTinySC2
+      30ms  1.56% 40.62%       30ms  1.56%  runtime.nanotime
+      30ms  1.56% 42.19%       30ms  1.56%  runtime.tgkill
+      20ms  1.04% 43.23%       20ms  1.04%  encoding/hex.Encode
+      20ms  1.04% 44.27%       20ms  1.04%  encoding/json/internal/jsonopts.(*Struct).Join
+      20ms  1.04% 45.31%       80ms  4.17%  encoding/json/v2.lookupArshaler
+      20ms  1.04% 46.35%       20ms  1.04%  encoding/json/v2.makeIntArshaler.func1
+      20ms  1.04% 47.40%       20ms  1.04%  google.golang.org/protobuf/reflect/protoreflect.FullName.Name
+      20ms  1.04% 48.44%       30ms  1.56%  internal/runtime/maps.MemHash64
+      20ms  1.04% 49.48%       20ms  1.04%  reflect.Value.NumMethod
+      20ms  1.04% 50.52%       30ms  1.56%  reflect.Value.lenNonSlice
+      20ms  1.04% 51.56%       20ms  1.04%  runtime.(*fixalloc).alloc
+      20ms  1.04% 52.60%       40ms  2.08%  runtime.(*mheap).initSpan
+      20ms  1.04% 53.65%       20ms  1.04%  runtime.(*mspan).init
+      20ms  1.04% 54.69%       20ms  1.04%  runtime.(*mspan).writeHeapBitsSmall
+      20ms  1.04% 55.73%       20ms  1.04%  runtime.acquirem (inline)
+      20ms  1.04% 56.77%       20ms  1.04%  runtime.getMCache (inline)
+      20ms  1.04% 57.81%       20ms  1.04%  runtime.procUnpin

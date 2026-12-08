@@ -1,0 +1,39 @@
+File: consumer
+Build ID: d29fcf192485a6b641bbc59dc55c4cb9cff9b60c
+Type: cpu
+Time: 2026-12-07 18:50:22 EST
+Duration: 30.01s, Total samples = 4.72s (15.73%)
+Showing nodes accounting for 2.41s, 51.06% of 4.72s total
+Dropped 270 nodes (cum <= 0.02s)
+Showing top 30 nodes out of 269
+      flat  flat%   sum%        cum   cum%
+     0.50s 10.59% 10.59%      0.50s 10.59%  runtime.memclrNoHeapPointers
+     0.16s  3.39% 13.98%      0.16s  3.39%  runtime.memmove
+     0.15s  3.18% 17.16%      0.15s  3.18%  encoding/json/internal/jsonwire.AppendQuote
+     0.14s  2.97% 20.13%      0.14s  2.97%  internal/runtime/syscall/linux.Syscall6
+     0.13s  2.75% 22.88%      0.70s 14.83%  google.golang.org/protobuf/internal/impl.(*MessageInfo).unmarshalPointerEager
+     0.11s  2.33% 25.21%      0.11s  2.33%  runtime.madvise
+     0.10s  2.12% 27.33%      0.12s  2.54%  runtime.unlock2
+     0.09s  1.91% 29.24%      1.02s 21.61%  encoding/json/v2.makeStructArshaler.func2
+     0.08s  1.69% 30.93%      0.09s  1.91%  runtime.lock2
+     0.08s  1.69% 32.63%      0.09s  1.91%  runtime.tryDeferToSpanScan
+     0.07s  1.48% 34.11%      0.07s  1.48%  crypto/internal/fips140/sha256.blockSHA2
+     0.06s  1.27% 35.38%      0.06s  1.27%  runtime.typePointers.next
+     0.05s  1.06% 36.44%      0.16s  3.39%  google.golang.org/protobuf/internal/impl.(*MessageInfo).marshalAppendPointer
+     0.05s  1.06% 37.50%      0.05s  1.06%  runtime.acquirem (inline)
+     0.05s  1.06% 38.56%      0.10s  2.12%  runtime.freeDeadSpanSPMCs
+     0.05s  1.06% 39.62%      0.05s  1.06%  runtime.futex
+     0.05s  1.06% 40.68%      0.15s  3.18%  runtime.mallocgcSmallScanNoHeaderSC2
+     0.05s  1.06% 41.74%      0.09s  1.91%  runtime.mallocgcSmallScanNoHeaderSC6
+     0.04s  0.85% 42.58%      0.72s 15.25%  encoding/json/v2.makeMapArshaler.func2
+     0.04s  0.85% 43.43%      0.04s  0.85%  internal/runtime/maps.(*Iter).Next
+     0.04s  0.85% 44.28%      0.07s  1.48%  reflect.Value.Elem
+     0.04s  0.85% 45.13%      0.13s  2.75%  reflect.resolveTypeOff
+     0.04s  0.85% 45.97%      0.04s  0.85%  runtime.getMCache (inline)
+     0.04s  0.85% 46.82%      0.89s 18.86%  runtime.mallocgc
+     0.04s  0.85% 47.67%      0.09s  1.91%  runtime.resolveTypeOff
+     0.04s  0.85% 48.52%      0.08s  1.69%  time.Time.appendFormat
+     0.03s  0.64% 49.15%      0.05s  1.06%  encoding/json/jsontext.(*encoderState).reset
+     0.03s  0.64% 49.79%      0.03s  0.64%  reflect.Value.Field
+     0.03s  0.64% 50.42%      0.03s  0.64%  reflect.flag.mustBeAssignable (inline)
+     0.03s  0.64% 51.06%      0.03s  0.64%  reflect.toType (inline)

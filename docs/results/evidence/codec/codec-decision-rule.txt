@@ -1,0 +1,22 @@
+Written 2026-12-08T14:58:01Z, before the clean-host codec runs started.
+
+Runs: 40,000 ev/s, 120 s, alternating best_compression (bc) and LZ4 ("default"):
+bc, lz4, bc, lz4, bc, lz4. Pairs are (run 1, run 2), (run 3, run 4), (run 5, run 6).
+Metric: worst-signal p99 from report.json. Only host-clean runs count;
+a host-contaminated run is rerun before the next one starts.
+
+A codec wins if both hold:
+  1. it has the lower p99 in at least 2 of the 3 pairs, and
+  2. its median p99 over its 3 runs is lower.
+Otherwise the result is inconclusive and the default goes back to best_compression
+(the original). Supporting data reported either way: OpenSearch CPU per 1,000 docs/s
+(pods-cpu.csv, opensearch.csv) and index store size.
+
+Result (15:02-15:21 UTC, all 6 runs host-clean):
+  pair 1: bc 1,779 ms vs lz4 5,228 ms -> bc
+  pair 2: bc 1,654 ms vs lz4 1,690 ms -> bc
+  pair 3: bc 1,714 ms vs lz4 5,351 ms -> bc
+  median p99: bc 1,714 ms, lz4 5,228 ms
+Decision: best_compression wins (3 of 3 pairs, lower median); default reverted (commit 149ab09).
+Supporting: OpenSearch cores bc 2.08/2.02/1.73, lz4 1.71/1.48/1.30; store after run bc 1,093/1,053/1,077 MB,
+lz4 1,457/1,235/1,155 MB. LZ4 used less CPU and more disk; its worse p99 came from spans in runs 1 and 3.
