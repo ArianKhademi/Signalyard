@@ -19,7 +19,7 @@ prom="${SY_PROMETHEUS:-http://localhost:29090}"
 settle() {
   # Wait (up to 10 minutes) until every consumer group reports zero lag.
   for _ in $(seq 1 120); do
-    lag="$(curl -fsS "$prom/api/v1/query" --data-urlencode 'query=sum(signalyard_consumer_lag_records) or vector(0)' |
+    lag="$(curl -fsS "$prom/api/v1/query" --data-urlencode 'query=sum(kafka_consumergroup_lag{consumergroup=~"signalyard-.*"}) or vector(0)' |
       sed -E 's/.*"value":\[[^,]*,"([^"]*)".*/\1/')"
     [[ "$lag" == 0 ]] && sleep 15 && return
     sleep 5

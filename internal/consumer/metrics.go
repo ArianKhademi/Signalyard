@@ -77,7 +77,7 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 		}, sig),
 		Lag: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Name: "signalyard_consumer_lag_records",
-			Help: "High watermark minus next offset to consume, per owned partition, as of the last fetch.",
+			Help: "End offset minus committed offset, per partition this member owns, refreshed from the brokers every few seconds.",
 		}, []string{"signal", "topic", "partition"}),
 		InFlight: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Name: "signalyard_consumer_batch_in_flight",
