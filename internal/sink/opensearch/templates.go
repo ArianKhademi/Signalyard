@@ -48,6 +48,12 @@ type Settings struct {
 	RefreshInterval string
 	// Codec is the index codec; empty means best_compression.
 	Codec string
+	// ResourceNotIndexed keeps the full resource map in _source (returned by
+	// the query API) without indexing it. The convention attributes are
+	// indexed anyway as promoted keyword fields, so this only drops search on
+	// the other resource attributes, and saves indexing every resource
+	// attribute twice.
+	ResourceNotIndexed bool
 }
 
 func templates(s Settings) map[string]map[string]any {
@@ -81,6 +87,11 @@ func templates(s Settings) map[string]map[string]any {
 		"status_message": map[string]any{"type": "text"},
 		"events":         map[string]any{"type": "object", "enabled": false},
 	})
+	if s.ResourceNotIndexed {
+		for _, p := range []map[string]any{logs, spans} {
+			p["resource"] = map[string]any{"type": "object", "enabled": false}
+		}
+	}
 	mk := func(pattern string, props map[string]any) map[string]any {
 		return map[string]any{
 			"index_patterns": []string{pattern},

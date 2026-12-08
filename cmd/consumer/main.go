@@ -132,6 +132,8 @@ func ensureTemplates(ctx context.Context, c *opensearch.Client, log *slog.Logger
 		Replicas:        env.Int("OPENSEARCH_REPLICAS", 0),
 		RefreshInterval: env.String("OPENSEARCH_REFRESH_INTERVAL", "1s"),
 		Codec:           env.String("OPENSEARCH_CODEC", "best_compression"),
+		// "false" keeps resource in _source only; see opensearch.Settings.
+		ResourceNotIndexed: env.String("OPENSEARCH_RESOURCE_INDEXED", "true") == "false",
 	}
 	for {
 		err := c.EnsureTemplates(ctx, s)

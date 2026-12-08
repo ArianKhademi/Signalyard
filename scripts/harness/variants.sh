@@ -9,7 +9,7 @@ cd "$ROOT"
 source scripts/chaos/lib.sh
 deploys=(deploy/consumer-logs deploy/consumer-traces)
 reset() {
-  "${KUBECTL[@]}" set env "${deploys[@]}" OPENSEARCH_CODEC- BULK_DOCS- BULK_CONCURRENCY- OPENSEARCH_REFRESH_INTERVAL- >/dev/null
+  "${KUBECTL[@]}" set env "${deploys[@]}" OPENSEARCH_CODEC- OPENSEARCH_RESOURCE_INDEXED- BULK_DOCS- BULK_CONCURRENCY- OPENSEARCH_REFRESH_INTERVAL- >/dev/null
   for d in "${deploys[@]}"; do "${KUBECTL[@]}" rollout status "$d" --timeout=180s >/dev/null; done
 }
 trap reset EXIT
