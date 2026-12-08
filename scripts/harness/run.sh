@@ -9,8 +9,12 @@
 #   pod-terminations.txt  last termination reason of every restarted container
 #   node.csv      every 5 s: node pressure (PSI avg10), major page faults,
 #                 swap-ins and available memory (kind only)
+#   pods-cpu.csv  every 5 s: cumulative CPU time of every pod (cgroup
+#                 usage_usec); pod-uids.txt maps the UIDs to pod names
+#   opensearch.csv  every 1 s: write thread pool, indexing, merge, refresh and
+#                 young-GC counters
 #   loadgen.log   loadgen's progress log
-#   kafkawatch.jsonl, opensearch.csv, otelcol.log, consumers.log, prom/
+#   kafkawatch.jsonl, otelcol.log, consumers.log, prom/
 #                 only with TIMELINE=1: see scripts/harness/timeline-start.sh
 #                 and timeline-stop.sh
 #   loadgen-host.csv  every 5 s: the loadgen process's CPU % and RSS on the
@@ -72,15 +76,22 @@ kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-before.txt"
 node="${SY_KIND_NODE:-signalyard-control-plane}"
 sample_node() {
   echo "time,cpu_some,io_some,io_full,mem_some,mem_full,pgmajfault,pswpin,mem_available_kb" >"$out/node.csv"
+  echo "time,pod_uid,usage_usec" >"$out/pods-cpu.csv"
   while :; do
     docker exec -i "$node" sh -s <scripts/harness/node-sample.sh >>"$out/node.csv" 2>/dev/null
+    docker exec -i "$node" sh -s <scripts/harness/pod-cpu-sample.sh >>"$out/pods-cpu.csv" 2>/dev/null
     sleep 5
   done
 }
+pod_uids() { kubectl --context "$ctx" -n "$ns" get pods --no-headers -o custom-columns='UID:.metadata.uid,NAME:.metadata.name'; }
+pod_uids >"$out/pod-uids.txt"
 sample_node &
 sampler=$!
+scripts/harness/opensearch-sample.sh >"$out/opensearch.csv" &
+ossampler=$!
 cleanup() {
-  kill "$sampler" ${lgsampler:-} 2>/dev/null || true
+  kill "$sampler" "$ossampler" ${lgsampler:-} 2>/dev/null || true
+  pod_uids >>"$out/pod-uids.txt" 2>/dev/null || true
   if [[ "$scenario" == slow-opensearch ]]; then scripts/chaos/toxiproxy-route.sh off || true; fi
 }
 trap cleanup EXIT

@@ -4,8 +4,8 @@
 //   - worst probe latency by emit time, per signal (probes.csv[.gz]);
 //   - summed consumer-group lag in Kafka records, per group (kafkawatch.jsonl);
 //   - leader and ISR changes, group state changes (kafkawatch.jsonl);
-//   - OpenSearch documents indexed per second and the write thread pool
-//     queue (opensearch.csv);
+//   - OpenSearch documents indexed per second, the write thread pool queue
+//     and merges running (opensearch.csv);
 //   - node CPU pressure (node.csv);
 //   - Collector exporter queue size and consumer items written per second
 //     (prom/*.json).
@@ -161,6 +161,9 @@ func run(dir string) error {
 			time.Duration(t.Second())*time.Second + time.Duration(t.Nanosecond()))
 		q, _ := strconv.ParseFloat(rec["write_queue"], 64)
 		col("os_queue").max(bk(t), q)
+		if mc, err := strconv.ParseFloat(rec["merges_current"], 64); err == nil {
+			col("os_merges").max(bk(t), mc)
+		}
 		tot, _ := strconv.ParseFloat(rec["index_total"], 64)
 		if !prevT.IsZero() && t.After(prevT) {
 			col("os_docs_s").max(bk(t), (tot-prevTotal)/t.Sub(prevT).Seconds())
@@ -232,9 +235,9 @@ func run(dir string) error {
 	fmt.Println()
 
 	names := []string{"p_logs", "p_traces", "p_metrics", "lag_logs", "lag_traces", "lag_metrics", "leader_changes", "isr_changes",
-		"os_docs_s", "os_queue", "written_s", "col_queue", "cpu_psi"}
+		"os_docs_s", "os_queue", "os_merges", "written_s", "col_queue", "cpu_psi"}
 	heads := []string{"worst probe s logs", "traces", "metrics", "lag rec logs", "traces", "metrics", "leader chg", "ISR chg",
-		"OS docs/s", "OS write queue", "written items/s", "Collector queue", "node CPU PSI %"}
+		"OS docs/s", "OS write queue", "OS merges running", "written items/s", "Collector queue", "node CPU PSI %"}
 	fmt.Println("| t (s from fault) | " + strings.Join(heads, " | ") + " |")
 	fmt.Println("|---:|" + strings.Repeat("---:|", len(heads)))
 	lo, hi := bk(loadStart)-1, bk(loadEnd)+2
