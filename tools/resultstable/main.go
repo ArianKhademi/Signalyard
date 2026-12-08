@@ -2,13 +2,22 @@
 // directories (each holding the report.json loadgen wrote).
 //
 //	go run ./tools/resultstable results/runs/*
+//	go run ./tools/resultstable -summary results/runs/*
+//
+// -summary groups runs by their directory name without the timestamp
+// (scenario-rate[-label]) and prints, per group, the median and the min-max
+// spread of throughput and worst-signal latency, and the summed missing and
+// duplicate counts.
 package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -58,10 +67,117 @@ func ms(v, censoredAt float64) string {
 	return s
 }
 
+type row struct {
+	dir      string
+	r        report
+	worst    latency
+	verified bool
+}
+
+func load(dir string) (row, error) {
+	b, err := os.ReadFile(filepath.Join(dir, "report.json"))
+	if err != nil {
+		return row{}, err
+	}
+	var r report
+	if err := json.Unmarshal(b, &r); err != nil {
+		return row{}, fmt.Errorf("%s: %w", dir, err)
+	}
+	out := row{dir: dir, r: r, verified: len(r.VerifyErrors) == 0}
+	for _, s := range []string{"logs", "traces", "metrics"} {
+		sig, ok := r.Signals[s]
+		if !ok {
+			continue
+		}
+		l := sig.Latency
+		out.worst.P50 = max(out.worst.P50, l.P50)
+		out.worst.P95 = max(out.worst.P95, l.P95)
+		out.worst.P99 = max(out.worst.P99, l.P99)
+		out.worst.Timeouts += l.Timeouts
+		if l.CensoredAt > 0 {
+			out.worst.CensoredAt = l.CensoredAt
+		}
+	}
+	return out, nil
+}
+
+var tsPrefix = regexp.MustCompile(`^\d{8}T\d{6}Z-`)
+
+func median(v []float64) float64 {
+	s := append([]float64(nil), v...)
+	sort.Float64s(s)
+	n := len(s)
+	if n%2 == 1 {
+		return s[n/2]
+	}
+	return (s[n/2-1] + s[n/2]) / 2
+}
+
+// stat prints "median (min-max)" for a group, marking censored values.
+func stat(v []float64, censoredAt float64) string {
+	s := append([]float64(nil), v...)
+	sort.Float64s(s)
+	m := ms(median(s), censoredAt)
+	if len(s) == 1 {
+		return m
+	}
+	return fmt.Sprintf("%s (%s–%s)", m, ms(s[0], censoredAt), ms(s[len(s)-1], censoredAt))
+}
+
+func summary(dirs []string) {
+	groups := map[string][]row{}
+	var order []string
+	for _, d := range dirs {
+		r, err := load(d)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			continue
+		}
+		k := tsPrefix.ReplaceAllString(filepath.Base(d), "")
+		if _, ok := groups[k]; !ok {
+			order = append(order, k)
+		}
+		groups[k] = append(groups[k], r)
+	}
+	fmt.Println("| Runs | Scenario | Target ev/s | n | Acked ev/s median (min–max) | p50 ms | p95 ms | p99 ms | Missing | Duplicates | Probe timeouts | Drain s median (min–max) |")
+	fmt.Println("|---|---|---:|---:|---|---|---|---|---:|---:|---:|---|")
+	for _, k := range order {
+		rs := groups[k]
+		var acked, p50, p95, p99, drain []float64
+		var missing, dups, timeouts int64
+		censored, verified := 0.0, true
+		for _, r := range rs {
+			acked = append(acked, r.r.AckedPerSec)
+			p50 = append(p50, r.worst.P50)
+			p95 = append(p95, r.worst.P95)
+			p99 = append(p99, r.worst.P99)
+			drain = append(drain, r.r.DrainSeconds)
+			missing += r.r.Totals.Missing
+			dups += r.r.Totals.Duplicates
+			timeouts += int64(r.worst.Timeouts)
+			censored = max(censored, r.worst.CensoredAt)
+			verified = verified && r.verified
+		}
+		ma, du := fmt.Sprint(missing), fmt.Sprint(dups)
+		if !verified {
+			ma, du = "not verified", "not verified"
+		}
+		fmt.Printf("| %s | %s | %v | %d | %s | %s | %s | %s | %s | %s | %d | %s |\n",
+			k, rs[0].r.Scenario, rs[0].r.Config["rate"], len(rs), stat(acked, 0),
+			stat(p50, censored), stat(p95, censored), stat(p99, censored), ma, du, timeouts, stat(drain, 0))
+	}
+}
+
 func main() {
+	sum := flag.Bool("summary", false, "group runs and print medians and spread")
+	flag.Parse()
+	if *sum {
+		summary(flag.Args())
+		return
+	}
 	fmt.Println("| Run | Scenario | Target ev/s | Acked ev/s | Events acked | p50 / p95 / p99 ms (worst signal) | p99 ms logs / traces / metrics | Missing | Duplicates | Probe timeouts | OTLP retries | Drain s |")
 	fmt.Println("|---|---|---:|---:|---:|---|---|---:|---:|---:|---:|---:|")
-	for _, dir := range os.Args[1:] {
+	for _, dir := range flag.Args() {
 		b, err := os.ReadFile(filepath.Join(dir, "report.json"))
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
