@@ -1,0 +1,5 @@
+2026-12-07T22:51:01.679Z load.start scenario=restart-collector rate=5000 duration_s=120
+2026-12-07T22:51:42.105Z chaos.start restart-collector
+2026-12-07T22:51:42.253Z chaos.fault restart-collector rollout=started
+2026-12-07T22:51:43.093Z chaos.recovered restart-collector rollout=complete
+2026-12-07T22:53:09.136Z load.done scenario=restart-collector loadgen_exit=0

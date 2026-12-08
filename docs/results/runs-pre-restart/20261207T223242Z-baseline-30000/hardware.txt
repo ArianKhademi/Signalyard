@@ -1,0 +1,48 @@
+captured_at: 2026-12-07T22:32:43Z
+host_model: Mac16,10
+host_cpu: Apple M4
+host_cores: 10 (4 performance, 6 efficiency)
+host_memory_gib: 24
+host_os: macOS 26.6.2
+docker_vm: Docker Desktop, 10 CPUs, 7.75 GiB, kernel 7.0.14-linuxkit
+docker_version: 29.9.3
+kind_version: kind v0.33.0 go1.27.0 darwin/arm64
+kubernetes_nodes:
+  - signalyard-control-plane: cpu=10 memory=8124452Ki kubelet=v1.37.0
+images:
+  - ghcr.io/shopify/toxiproxy:2.13.0
+  - opensearchproject/opensearch:3.10.1
+  - otel/opentelemetry-collector-contrib:0.166.0
+  - prom/prometheus:v3.16.0
+  - quay.io/strimzi/kafka:1.3.1-kafka-4.3.2
+  - quay.io/strimzi/operator:1.3.1
+  - signalyard:dev
+docker_vm_containers (name cpu mem, one sample):
+- rigforge-alertmanager-1 0.06% 10.54MiB / 7.748GiB
+- rigforge-api-1 0.02% 16.44MiB / 7.748GiB
+- rigforge-cadvisor-1 0.82% 55.66MiB / 7.748GiB
+- rigforge-grafana-1 0.46% 55.78MiB / 7.748GiB
+- rigforge-issuer-1 0.00% 888KiB / 7.748GiB
+- rigforge-loki-1 0.92% 56.49MiB / 7.748GiB
+- rigforge-minio-1 0.00% 7.766MiB / 7.748GiB
+- rigforge-otel-collector-1 0.10% 71.1MiB / 7.748GiB
+- rigforge-postgres-1 1.90% 5.859MiB / 7.748GiB
+- rigforge-prometheus-1 2.72% 143.8MiB / 7.748GiB
+- rigforge-pyroscope-1 3.99% 86.61MiB / 7.748GiB
+- rigforge-redis-1 1.09% 8.523MiB / 7.748GiB
+- rigforge-redis-exporter-1 0.00% 12.54MiB / 7.748GiB
+- rigforge-tempo-1 0.25% 36.69MiB / 7.748GiB
+- rigforge-toxiproxy-1 0.00% 3.285MiB / 7.748GiB
+- rigforge-web-1 0.00% 1.668MiB / 7.748GiB
+- rigforge-worker-1 3.90% 19.02MiB / 7.748GiB
+- rigforge-worker-2 3.44% 13.49MiB / 7.748GiB
+- signalyard-control-plane 31.29% 5.243GiB / 7.748GiB
+- splatbox-api-1 0.00% 3.875MiB / 7.748GiB
+- splatbox-redis-1 0.25% 2.734MiB / 7.748GiB
+- splatbox-web-1 0.00% 1.656MiB / 7.748GiB
+- splatbox-worker-1 0.00% 36.54MiB / 7.748GiB
+- supabase_auth_Resolve 0.16% 14.66MiB / 7.748GiB
+- supabase_db_Resolve 1.45% 12.13MiB / 7.748GiB
+- supabase_inbucket_Resolve 0.00% 4.535MiB / 7.748GiB
+- supabase_kong_Resolve 0.01% 2.141MiB / 7.748GiB
+- supabase_rest_Resolve 0.05% 12.47MiB / 7.748GiB

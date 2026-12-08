@@ -1,0 +1,5 @@
+2026-12-07T22:56:36.239Z load.start scenario=kill-consumer rate=5000 duration_s=60
+2026-12-07T22:56:56.628Z chaos.start kill-consumer pod=consumer-logs-55bfd5bbdf-bmzpk
+2026-12-07T22:56:57.524Z chaos.fault kill-consumer pod=consumer-logs-55bfd5bbdf-bmzpk signal=SIGKILL polls=189 gauge="signalyard_consumer_batch_in_flight{signal="logs"} 1"
+2026-12-07T22:56:57.741Z chaos.recovered kill-consumer pod=consumer-logs-55bfd5bbdf-bmzpk ready restarts=0
+2026-12-07T22:57:41.297Z load.done scenario=kill-consumer loadgen_exit=0

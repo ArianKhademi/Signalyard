@@ -1,0 +1,26 @@
+CONTAINER           NAME                        CPU %               MEM                 DISK                INODES              SWAP
+08464211b214f       consumer                    1.81                67.1MB              36.86kB             11                  0B
+1603ec215e7a9       consumer                    2.73                54.91MB             36.86kB             11                  0B
+1927d2856f981       consumer                    1.25                54.28MB             36.86kB             11                  0B
+1fe42b2cc9729       otelcol                     24.42               264.2MB             49.15kB             15                  0B
+27742d71e6782       kafka                       66.65               533.4MB             73.73kB             18                  0B
+30620eb809515       etcd                        15.53               79.35MB             24.58kB             9                   0B
+3cbb7e9215e70       opensearch                  208.59              1.592GB             1.069MB             25                  0B
+446e450a31ce8       kube-controller-manager     8.92                67.98MB             73.73kB             21                  0B
+5d69deb9a349f       kube-scheduler              3.32                38.35MB             16.38kB             8                   0B
+5fae2bcc26753       kafka                       67.93               510.8MB             73.73kB             18                  0B
+63d020c55961f       signalyard-kafka-exporter   0.11                17.36MB             24.58kB             8                   0B
+6ff8cbc3b0dad       toxiproxy                   0.09                15.61MB             49.15kB             15                  0B
+70eccbcfb25cd       coredns                     0.54                17.24MB             40.96kB             12                  0B
+86b2774dff8d3       kube-proxy                  0.00                15.98MB             69.63kB             25                  0B
+92b13fa36ad7d       coredns                     1.08                19.48MB             40.96kB             12                  0B
+9383dfd4b572c       local-path-provisioner      0.08                8.729MB             40.96kB             12                  0B
+967677a0b6f46       consumer                    4.26                84.43MB             36.86kB             11                  0B
+9c77f825f3770       kindnet-cni                 0.00                16.58MB             73.73kB             26                  0B
+9e7d3be1631a6       queryapi                    0.00                14.95MB             36.86kB             11                  0B
+b3a0133fca60d       consumer                    0.20                67.08MB             36.86kB             11                  0B
+b942eeff8f76e       prometheus                  28.98               139.2MB             32.77kB             11                  0B
+d2e3d56c2e690       kafka                       25.58               515.7MB             73.73kB             18                  0B
+e6dea5733dfbf       strimzi-cluster-operator    2.04                268.8MB             45.06kB             12                  0B
+ebb562b8a037d       kube-apiserver              24.47               484.9MB             53.25kB             15                  0B
+f3a7c77d5b985       topic-operator              3.55                175.4MB             40.96kB             12                  0B

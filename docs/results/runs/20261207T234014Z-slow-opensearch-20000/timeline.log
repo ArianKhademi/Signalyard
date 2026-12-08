@@ -1,0 +1,5 @@
+2026-12-07T23:40:29.029Z load.start scenario=slow-opensearch rate=20000 duration_s=120
+2026-12-07T23:41:09.377Z chaos.start slow-opensearch latency_ms=500 jitter_ms=100 seconds=40
+2026-12-07T23:41:09.488Z chaos.fault slow-opensearch toxic=added
+2026-12-07T23:41:49.780Z chaos.recovered slow-opensearch toxic=removed
+2026-12-07T23:42:46.944Z load.done scenario=slow-opensearch loadgen_exit=0

@@ -1,0 +1,6 @@
+2026-12-07T23:37:42.812Z load.start scenario=kill-consumer rate=20000 duration_s=120
+2026-12-07T23:38:23.346Z chaos.start kill-consumer pod=consumer-logs-55bfd5bbdf-bmzpk
+2026-12-07T23:38:23.696Z chaos.fault kill-consumer pod=consumer-logs-55bfd5bbdf-bmzpk signal=SIGKILL polls=21 kill_delay_s=0.01
+2026-12-07T23:38:25.503Z chaos.recovered kill-consumer pod=consumer-logs-55bfd5bbdf-bmzpk ready restarts=3
+2026-12-07T23:39:05.572Z chaos.redelivery kill-consumer duplicates_rejected_since_kill=~1084
+2026-12-07T23:39:59.597Z load.done scenario=kill-consumer loadgen_exit=0

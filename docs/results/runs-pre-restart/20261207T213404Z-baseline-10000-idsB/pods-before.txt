@@ -1,0 +1,17 @@
+NAME                                          READY   STATUS    RESTARTS      AGE     IP            NODE                       NOMINATED NODE   READINESS GATES
+consumer-logs-58d6b6897f-p4fr2                1/1     Running   0             3m40s   10.244.0.65   signalyard-control-plane   <none>           <none>
+consumer-logs-58d6b6897f-xkxm8                1/1     Running   0             3m39s   10.244.0.68   signalyard-control-plane   <none>           <none>
+consumer-metrics-6b84f65f8-xtk7j              1/1     Running   0             32m     10.244.0.51   signalyard-control-plane   <none>           <none>
+consumer-traces-d9b6647d5-j4gs4               1/1     Running   0             3m39s   10.244.0.67   signalyard-control-plane   <none>           <none>
+consumer-traces-d9b6647d5-nmflf               1/1     Running   0             3m40s   10.244.0.66   signalyard-control-plane   <none>           <none>
+opensearch-0                                  1/1     Running   0             16m     10.244.0.60   signalyard-control-plane   <none>           <none>
+otelcol-95956cfc7-645rh                       1/1     Running   0             20m     10.244.0.58   signalyard-control-plane   <none>           <none>
+prometheus-0                                  1/1     Running   0             39m     10.244.0.42   signalyard-control-plane   <none>           <none>
+queryapi-54675dd5c-xcck8                      1/1     Running   0             32m     10.244.0.48   signalyard-control-plane   <none>           <none>
+signalyard-dual-0                             1/1     Running   0             26m     10.244.0.55   signalyard-control-plane   <none>           <none>
+signalyard-dual-1                             1/1     Running   0             25m     10.244.0.57   signalyard-control-plane   <none>           <none>
+signalyard-dual-2                             1/1     Running   0             25m     10.244.0.56   signalyard-control-plane   <none>           <none>
+signalyard-entity-operator-6f666f54cd-vj4mv   1/1     Running   1 (27m ago)   55m     10.244.0.25   signalyard-control-plane   <none>           <none>
+signalyard-kafka-exporter-765456bd59-kqjdc    1/1     Running   0             55m     10.244.0.26   signalyard-control-plane   <none>           <none>
+strimzi-cluster-operator-9c5c6c75b-ljhn8      1/1     Running   2 (26m ago)   57m     10.244.0.5    signalyard-control-plane   <none>           <none>
+toxiproxy-bb79b9694-gq9s2                     1/1     Running   0             56m     10.244.0.14   signalyard-control-plane   <none>           <none>

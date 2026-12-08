@@ -1,0 +1,5 @@
+2026-12-07T21:02:17.587Z load.start scenario=kill-consumer rate=5000 duration_s=30
+2026-12-07T21:02:28.837Z chaos.start kill-consumer pod=consumer-logs-55bfd5bbdf-4r8fc
+2026-12-07T21:02:37.689Z chaos.fault kill-consumer pod=consumer-logs-55bfd5bbdf-4r8fc batch_in_flight=1
+2026-12-07T21:02:39.601Z chaos.recovered kill-consumer deploy=consumer-logs ready
+2026-12-07T21:04:27.844Z load.done scenario=kill-consumer loadgen_exit=0

@@ -1,0 +1,3 @@
+2026-12-07T22:54:59.679Z load.start scenario=kill-consumer rate=5000 duration_s=60
+2026-12-07T22:55:19.919Z chaos.error scripts/chaos/kill-consumer.sh logs exit=1
+2026-12-07T22:56:03.381Z load.done scenario=kill-consumer loadgen_exit=0

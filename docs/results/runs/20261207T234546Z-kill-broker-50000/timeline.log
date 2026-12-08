@@ -1,0 +1,5 @@
+2026-12-07T23:45:59.797Z load.start scenario=kill-broker rate=50000 duration_s=120
+2026-12-07T23:46:39.862Z chaos.start kill-broker pod=signalyard-dual-1
+2026-12-07T23:46:40.312Z chaos.fault kill-broker pod=signalyard-dual-1 deleted
+2026-12-07T23:47:12.901Z chaos.recovered kill-broker pod=signalyard-dual-1 ready
+2026-12-07T23:49:23.283Z load.done scenario=kill-broker loadgen_exit=0

@@ -1,0 +1,48 @@
+captured_at: 2026-12-07T21:18:20Z
+host_model: Mac16,10
+host_cpu: Apple M4
+host_cores: 10 (4 performance, 6 efficiency)
+host_memory_gib: 24
+host_os: macOS 26.6.2
+docker_vm: Docker Desktop, 10 CPUs, 7.75 GiB, kernel 7.0.14-linuxkit
+docker_version: 29.9.3
+kind_version: kind v0.33.0 go1.27.0 darwin/arm64
+kubernetes_nodes:
+  - signalyard-control-plane: cpu=10 memory=8124452Ki kubelet=v1.37.0
+images:
+  - ghcr.io/shopify/toxiproxy:2.13.0
+  - opensearchproject/opensearch:3.10.1
+  - otel/opentelemetry-collector-contrib:0.166.0
+  - prom/prometheus:v3.16.0
+  - quay.io/strimzi/kafka:1.3.1-kafka-4.3.2
+  - quay.io/strimzi/operator:1.3.1
+  - signalyard:dev
+docker_vm_containers (name cpu mem, one sample):
+- rigforge-alertmanager-1 0.06% 20.05MiB / 7.748GiB
+- rigforge-api-1 0.01% 24.58MiB / 7.748GiB
+- rigforge-cadvisor-1 1.34% 215.2MiB / 7.748GiB
+- rigforge-grafana-1 0.47% 103.6MiB / 7.748GiB
+- rigforge-issuer-1 0.00% 764KiB / 7.748GiB
+- rigforge-loki-1 0.88% 123MiB / 7.748GiB
+- rigforge-minio-1 0.06% 30.04MiB / 7.748GiB
+- rigforge-otel-collector-1 1.87% 109MiB / 7.748GiB
+- rigforge-postgres-1 2.17% 6.508MiB / 7.748GiB
+- rigforge-prometheus-1 0.21% 44.55MiB / 7.748GiB
+- rigforge-pyroscope-1 1.72% 125.1MiB / 7.748GiB
+- rigforge-redis-1 0.40% 5.977MiB / 7.748GiB
+- rigforge-redis-exporter-1 0.00% 10.21MiB / 7.748GiB
+- rigforge-tempo-1 0.32% 81.95MiB / 7.748GiB
+- rigforge-toxiproxy-1 0.00% 8.266MiB / 7.748GiB
+- rigforge-web-1 0.00% 1.922MiB / 7.748GiB
+- rigforge-worker-1 5.10% 16.76MiB / 7.748GiB
+- rigforge-worker-2 6.32% 14.41MiB / 7.748GiB
+- signalyard-control-plane 56.74% 4.772GiB / 7.748GiB
+- splatbox-api-1 0.00% 4.27MiB / 7.748GiB
+- splatbox-redis-1 0.40% 2.578MiB / 7.748GiB
+- splatbox-web-1 0.00% 1.801MiB / 7.748GiB
+- splatbox-worker-1 0.03% 37.6MiB / 7.748GiB
+- supabase_auth_Resolve 0.00% 5.133MiB / 7.748GiB
+- supabase_db_Resolve 0.01% 8.77MiB / 7.748GiB
+- supabase_inbucket_Resolve 0.00% 2.477MiB / 7.748GiB
+- supabase_kong_Resolve 0.01% 4.32MiB / 7.748GiB
+- supabase_rest_Resolve 0.09% 13.01MiB / 7.748GiB

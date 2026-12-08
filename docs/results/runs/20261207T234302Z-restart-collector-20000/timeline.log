@@ -1,0 +1,5 @@
+2026-12-07T23:43:16.405Z load.start scenario=restart-collector rate=20000 duration_s=120
+2026-12-07T23:43:56.688Z chaos.start restart-collector old=otelcol-588895b6b4-kcd5l
+2026-12-07T23:43:56.771Z chaos.fault restart-collector rollout=started
+2026-12-07T23:44:09.725Z chaos.recovered restart-collector new=otelcol-697b47b5f-r8bjn old_pods_gone=1
+2026-12-07T23:45:31.163Z load.done scenario=restart-collector loadgen_exit=0
