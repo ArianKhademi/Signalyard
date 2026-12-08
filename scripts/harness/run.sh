@@ -10,6 +10,9 @@
 #   node.csv      every 5 s: node pressure (PSI avg10), major page faults,
 #                 swap-ins and available memory (kind only)
 #   loadgen.log   loadgen's progress log
+#   kafkawatch.jsonl, opensearch.csv, otelcol.log, consumers.log, prom/
+#                 only with TIMELINE=1: see scripts/harness/timeline-start.sh
+#                 and timeline-stop.sh
 #   loadgen-host.csv  every 5 s: the loadgen process's CPU % and RSS on the
 #                 macOS host (it runs natively, outside the Docker VM) and the
 #                 host's 1-minute load average
@@ -86,6 +89,12 @@ if [[ "$scenario" == slow-opensearch ]]; then
   sleep 15 # let the restarted consumers join their groups before the load
 fi
 
+tl_pids=()
+tl_start=$(date +%s)
+if [[ "${TIMELINE:-0}" == 1 ]]; then
+  while read -r pid; do tl_pids+=("$pid"); done < <(scripts/harness/timeline-start.sh "$out")
+  sleep 3
+fi
 event load.start scenario="$scenario" rate="$rate" duration_s="$dur"
 # shellcheck disable=SC2086
 bin/loadgen -endpoint "$otlp" -opensearch "$osurl" -prometheus "$promurl" \
@@ -112,6 +121,9 @@ fi
 status=0
 wait "$lg" || status=$?
 event load.done scenario="$scenario" loadgen_exit="$status"
+if [[ "${TIMELINE:-0}" == 1 ]]; then
+  scripts/harness/timeline-stop.sh "$out" "$tl_start" "$(date +%s)" "${tl_pids[@]}" || true
+fi
 kubectl --context "$ctx" -n "$ns" get pods -o wide >"$out/pods-after.txt"
 # Why anything restarted (OOMKilled, Error, ...): the last termination of
 # every container that has one.

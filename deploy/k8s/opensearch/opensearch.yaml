@@ -21,20 +21,21 @@ spec:
             - { name: discovery.type, value: single-node }
             - { name: DISABLE_SECURITY_PLUGIN, value: "true" }
             - { name: DISABLE_INSTALL_DEMO_CONFIG, value: "true" }
-            - { name: OPENSEARCH_JAVA_OPTS, value: "-Xms768m -Xmx768m" }
+            - { name: OPENSEARCH_JAVA_OPTS, value: "-Xms2g -Xmx2g" }
           ports:
             - { name: http, containerPort: 9200 }
           readinessProbe:
             httpGet: { path: /_cluster/health, port: 9200 }
             timeoutSeconds: 5
             periodSeconds: 5
-          # The limit covers heap (768m), ~550-750 MiB off-heap, and the page
-          # cache Lucene reads segments through. At 1.5 GiB the container had
-          # ~30 MiB of file cache and 3.4M file refaults after one 5k ev/s run
-          # (docs/results/evidence). 2.5 GiB leaves room for cache.
+          # The limit covers heap, ~550-750 MiB off-heap, and the page cache
+          # Lucene reads segments through. At 1.5 GiB the container had ~30 MiB
+          # of file cache and 3.4M file refaults after one 5k ev/s run
+          # (docs/results/evidence). Sized for the 14 GiB Docker VM: 2g heap
+          # in a 5 GiB limit. On the 7.75 GiB VM it was 768m in 2.5 GiB.
           resources:
-            requests: { cpu: "1", memory: 2560Mi }
-            limits: { memory: 2560Mi }
+            requests: { cpu: "1", memory: 5Gi }
+            limits: { memory: 5Gi }
           volumeMounts:
             - { name: data, mountPath: /usr/share/opensearch/data }
   volumeClaimTemplates:
