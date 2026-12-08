@@ -112,7 +112,7 @@ Requirements: Docker, Go 1.27, and for Kubernetes `kind` and `kubectl`.
 
 ```bash
 make up      # 3 KRaft brokers, Collector, OpenSearch, Prometheus, Grafana, consumers, query API
-make smoke   # 2,000 events/s for 20 s, then exact loss/duplicate verification
+make smoke   # 2,000 events/s for 30 s, then exact loss/duplicate verification
 make down
 ```
 
@@ -153,18 +153,77 @@ Each run writes `results/runs/<time>-<scenario>-<rate>/`, containing:
 - `probes.csv` (every probe);
 - `timeline.log` (load and fault timestamps);
 - `hardware.txt`;
-- pod restarts before and after the run.
+- pod restarts before and after the run, with termination reasons;
+- `node.csv`, sampling node pressure, major faults and swap-ins every 5 s.
+
+`FRESH_INDICES=1` starts a run from empty indices (the campaign does this by default). Grafana is scaled to zero during runs; dashboards read Prometheus afterwards.
 
 The fault fires a third of the way into the load. The chaos scripts in [scripts/chaos](scripts/chaos) also work on their own:
 
 | Scenario | What it does |
 |---|---|
 | `kill-broker` | `kubectl delete pod signalyard-dual-1 --grace-period=0 --force` (that node is both broker and controller), then waits until Strimzi brings it back Ready |
-| `kill-consumer` | Polls the consumer's `signalyard_consumer_batch_in_flight` gauge until a batch is being written, then kills the pod with no grace period. That batch's offsets are never committed |
+| `kill-consumer` | On the node, polls a logs consumer's `signalyard_consumer_batch_in_flight` gauge. 10 ms after it reads 1, the script SIGKILLs the process: the batch is being written and its offsets are not committed. It then records how many duplicates the redelivery rejected |
 | `slow-opensearch` | Adds a toxiproxy latency toxic (500 ms ± 100 ms by default) between the consumers and OpenSearch for a third of the run. `--clear` removes it |
-| `restart-collector` | `kubectl rollout restart deploy/otelcol` |
+| `restart-collector` | `kubectl rollout restart deploy/otelcol`, then waits until the old pod is gone |
 
-<!-- RESULTS -->
+## Results
+
+All numbers come from [docs/results](docs/results/README.md). That page has the per-run tables, the raw reports, the profiles and the method.
+
+Setup:
+
+- **Machine:** Apple M4 (4P+6E cores, 24 GiB), with a Docker Desktop VM of **10 vCPU and 7.75 GiB**.
+- **Cluster:** a one-node kind cluster running everything, with 3 Kafka nodes, 1 OpenSearch node and 5 consumers.
+- **Load:** the generator ran on the host. The mix was 40% logs, 40% spans and 20% metric points, at each rate for 120 s, twice.
+
+Columns:
+
+- **Acked ev/s:** events the pipeline accepted per second.
+- **p50 / p99:** emit-to-queryable latency for the worst signal.
+- **Missing / duplicates:** counted exactly, by sequence number, after the run.
+
+| Target ev/s | Acked ev/s | p50 ms | p99 ms | Missing | Duplicates |
+|---:|---|---|---|---:|---:|
+| 5,000 | 4,999 · 5,000 | 707 · 707 | 1,711 · 1,710 | 0 | 0 |
+| 10,000 | 9,995 · 9,995 | 705 · 707 | 1,709 · 2,055 | 0 | 0 |
+| 20,000 | 19,987 · 19,986 | 731 · 730 | 1,608 · 1,813 | 0 | 0 |
+| 30,000 | 29,975 · 29,994 | 775 · 744 | 1,763 · 1,673 | 0 | 0 |
+| 40,000 | 39,970 · 39,974 | 797 · 788 | 1,870 · 1,949 | 0 | 0 |
+| 50,000 | 49,972 · 49,981 | 875 · 998 | **2,177 · 3,754** | 0 | 0 |
+
+| Chaos scenario | Rate | Acked ev/s | p50 / p99 ms | Missing | Duplicates stored |
+|---|---:|---:|---|---:|---:|
+| kill-broker (Ready again after 21.5 s) | 20,000 | 19,986 | 783 / 2,345 | 0 | 0 |
+| kill-consumer mid-batch (~1,084 duplicates rejected on redelivery) | 20,000 | 19,987 | 808 / 9,040 | 0 | 0 |
+| slow-opensearch (+500 ms for 40 s) | 20,000 | 19,986 | 955 / 2,350 | 0 | 0 |
+| restart-collector | 20,000 | 19,991 | 733 / 1,959 | 0 | 0 |
+| kill-broker (Ready again after 32.6 s) | 50,000 | 48,624 | 11,670 / 45,532 | 0 | 0 |
+
+Against the targets:
+
+- **50,000 events/s sustained:** met. Each 120 s run accepted 6.0 million events.
+- **p99 under 2 s:** met up to 40,000 ev/s (9 of 10 runs), missed at 50,000 ev/s (2.2 s and 3.8 s).
+- **Zero loss through broker restarts:** met, including a broker kill at 50,000 ev/s.
+
+Bottleneck at 50k:
+
+- **OpenSearch indexing CPU.** OpenSearch used 5.3 of the VM's 10 cores, with its write threads in Lucene indexing and stored-field compression. Node CPU pressure rose from 10% at 40k to 30–43% at 50k.
+- **Not the consumers.** They used 0.1–0.16 cores each.
+- **Not the codec.** Switching to the default codec did not help, so that change was rejected.
+
+The results page also covers two earlier findings:
+
+- **The degraded VM.** An earlier campaign ran on the same VM with full swap, and a background project was taking memory. Latency there was 2.7–71 s even at 5–10k ev/s. Docker Desktop's own auto-update restart ended that state partway through.
+- **Time-prefixed IDs.** A document-ID experiment was rejected.
+
+### What a reviewer should poke at
+
+- **One node.** It is one Kubernetes node on one laptop VM. The three Kafka brokers share one disk and kernel, so RF 3 and `min.insync.replicas=2` are exercised against a broker process dying, not a machine or disk failing. OpenSearch is one node with no replicas.
+- **Throughput limit.** The 50k ceiling and the p99 miss come from 10 vCPU shared by Kafka, OpenSearch, Prometheus and Kubernetes. Horizontal scaling (OpenSearch data nodes, shards, more consumers) is the obvious next step and was not tested.
+- **Shared host.** The load generator shares the physical machine. Each rate ran twice, not enough for confidence intervals, and the degraded-VM runs show how much the environment alone moves p99.
+- **Latency resolution.** Latency has 50 ms resolution plus one query round trip. Its floor is set by the 1 s OpenSearch refresh.
+
 
 ## Operability
 
@@ -188,7 +247,18 @@ The fault fires a third of the way into the load. The chaos scripts in [scripts/
   - *Kafka health*;
   - *Per-signal latency*.
 
-<!-- SCREENSHOTS -->
+![Pipeline overview during the campaign](docs/img/pipeline-overview.png)
+
+*Pipeline overview, 23:00–23:58 UTC: the rate steps from 5k to 50k ev/s, then the chaos runs. The duplicate spike at 23:38 is the kill-consumer redelivery.*
+
+![Kafka health](docs/img/kafka-health.png)
+
+*Kafka health: the broker count dips and 6 under-replicated partitions show up during the two broker kills (23:35, 23:46).*
+
+![Per-signal latency](docs/img/signal-latency.png)
+
+*Per-signal latency, by stage (Collector → Kafka, storage write, batch size). The peak at 23:47 is the broker kill at 50,000 ev/s.*
+
 
 ## Tests
 
