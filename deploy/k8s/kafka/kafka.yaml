@@ -23,9 +23,9 @@ spec:
   # for off-heap and the cgroup's share of page cache. On the earlier
   # 7.75 GiB VM this was 256m / 768Mi.
   # CPU request of 1: on a CPU-saturated node a restarting broker otherwise
-  # gets too small a share to recover quickly (~75 s to Ready at 250m, during
-  # which its partitions run with two in-sync replicas;
-  # docs/results/broker-kill-investigation.md).
+  # gets too small a share to recover quickly. It took 74-77 s to Ready at
+  # 250m while the host was swapping; on a clean host it was ~21 s at 250m
+  # and at 1 (docs/results/broker-kill-investigation.md).
   resources:
     requests: { cpu: "1", memory: 1Gi }
     limits: { memory: 1Gi }
