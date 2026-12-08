@@ -87,9 +87,11 @@ func main() {
 		osURL    = flag.String("opensearch", "http://localhost:9200", "OpenSearch URL (probes and verification)")
 		promURL  = flag.String("prometheus", "http://localhost:9090", "Prometheus URL (probes and verification)")
 		// Probing costs OpenSearch a search per signal per interval (a terms
-		// filter over the pending probes, then a fetch of the hits). At
-		// 100 probes/s and 50 ms it used ~20% as much OpenSearch thread time as
-		// indexing (docs/results), so the defaults are 25/s and 100 ms.
+		// filter over the pending probes, then a fetch of the hits). The
+		// defaults are 25/s and 100 ms (earlier: 100/s and 50 ms). At these
+		// defaults probe searches took 0.5-0.9% of OpenSearch's indexing time
+		// during the load in the clean-host runs (docs/results); the earlier
+		// settings' per-run cost was not measured.
 		probeRate     = flag.Float64("probe-rate", 25, "latency probes per second per signal")
 		probeInterval = flag.Duration("probe-interval", 100*time.Millisecond, "how often pending probes are looked up")
 		drainTimeout  = flag.Duration("drain-timeout", 5*time.Minute, "max wait for storage to catch up after load")
