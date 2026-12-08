@@ -8,6 +8,11 @@
 // (scenario-rate[-label]) and prints, per group, the median and the min-max
 // spread of throughput and worst-signal latency, and the summed missing and
 // duplicate counts.
+//
+// Runs whose host-verdict.txt says host-contaminated (the macOS host was
+// swapping the Docker VM's memory; see scripts/harness/host-verdict.sh) are
+// left out of both tables, with a note on stderr. -include-contaminated keeps
+// them.
 package main
 
 import (
@@ -168,16 +173,37 @@ func summary(dirs []string) {
 	}
 }
 
+// hostContaminated reports whether the run's host-verdict.txt marks it.
+func hostContaminated(dir string) bool {
+	b, err := os.ReadFile(filepath.Join(dir, "host-verdict.txt"))
+	return err == nil && strings.HasPrefix(string(b), "host-contaminated")
+}
+
+// cleanRuns drops host-contaminated runs unless include is set.
+func cleanRuns(dirs []string, include bool) []string {
+	var out []string
+	for _, d := range dirs {
+		if !include && hostContaminated(d) {
+			fmt.Fprintf(os.Stderr, "skipping host-contaminated run %s\n", d)
+			continue
+		}
+		out = append(out, d)
+	}
+	return out
+}
+
 func main() {
 	sum := flag.Bool("summary", false, "group runs and print medians and spread")
+	incl := flag.Bool("include-contaminated", false, "keep runs marked host-contaminated")
 	flag.Parse()
+	dirs := cleanRuns(flag.Args(), *incl)
 	if *sum {
-		summary(flag.Args())
+		summary(dirs)
 		return
 	}
 	fmt.Println("| Run | Scenario | Target ev/s | Acked ev/s | Events acked | p50 / p95 / p99 ms (worst signal) | p99 ms logs / traces / metrics | Missing | Duplicates | Probe timeouts | OTLP retries | Drain s |")
 	fmt.Println("|---|---|---:|---:|---:|---|---|---:|---:|---:|---:|---:|")
-	for _, dir := range flag.Args() {
+	for _, dir := range dirs {
 		b, err := os.ReadFile(filepath.Join(dir, "report.json"))
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)

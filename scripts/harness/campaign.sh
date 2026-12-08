@@ -27,24 +27,39 @@ settle() {
   echo "lag did not settle (last: $lag)" >&2
 }
 
+# One run, repeated (up to HOST_RETRIES more times, default 3) while run.sh
+# reports the host as contaminated (exit 75; see host-verdict.sh).
+run() {
+  local st
+  for _ in $(seq 0 "${HOST_RETRIES:-3}"); do
+    scripts/harness/run.sh "$@" && return 0
+    st=$?
+    ((st == 75)) || return "$st"
+    echo "rerunning $* after a host-contaminated run" >&2
+    settle
+  done
+  echo "still host-contaminated after ${HOST_RETRIES:-3} reruns: $*" >&2
+  return 75
+}
+
 # Run SCENARIO at RATE COUNT times, settling before each (used for repeats of
 # one chaos scenario: ONLY="kill-broker 50000 3").
 if [[ -n "${ONLY:-}" ]]; then
   read -r s r n <<<"$ONLY"
   for _ in $(seq 1 "$n"); do
     settle
-    scripts/harness/run.sh "$s" "$r" "$dur"
+    run "$s" "$r" "$dur"
   done
   exit 0
 fi
 for r in $rates; do
   for _ in $(seq 1 "$repeats"); do
     settle
-    scripts/harness/run.sh baseline "$r" "$dur"
+    run baseline "$r" "$dur"
   done
 done
 for s in ${SCENARIOS-kill-broker kill-consumer slow-opensearch restart-collector}; do
   settle
-  scripts/harness/run.sh "$s" "$chaos_rate" "$dur"
+  run "$s" "$chaos_rate" "$dur"
 done
 go run ./tools/resultstable $(ls -d results/runs/*)

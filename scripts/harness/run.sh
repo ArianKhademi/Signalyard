@@ -21,6 +21,14 @@
 #   loadgen-host.csv  every 5 s: the loadgen process's CPU % and RSS on the
 #                 macOS host (it runs natively, outside the Docker VM) and the
 #                 host's 1-minute load average
+#   host.csv      every 5 s: the macOS host's swap-ins, swap-outs, compressor
+#                 activity and free memory (scripts/harness/host-sample.sh)
+#   host-verdict.txt  clean or host-contaminated (scripts/harness/host-verdict.sh)
+#
+# A host-contaminated run (the Mac swapped the VM's memory back in faster than
+# host-verdict.sh allows) is moved to results/runs-host-contaminated/ and the
+# script exits 75, so campaign.sh runs it again. HOST_GATE=0 keeps such runs
+# in place and exits with the loadgen's status as before.
 #
 #   scripts/harness/run.sh SCENARIO [RATE] [DURATION_SECONDS]
 #   SCENARIO: baseline | kill-broker | kill-consumer | slow-opensearch | restart-collector
@@ -100,8 +108,10 @@ sample_node &
 sampler=$!
 scripts/harness/opensearch-sample.sh >"$out/opensearch.csv" &
 ossampler=$!
+scripts/harness/host-sample.sh >"$out/host.csv" &
+hostsampler=$!
 cleanup() {
-  kill "$sampler" "$ossampler" ${lgsampler:-} 2>/dev/null || true
+  kill "$sampler" "$ossampler" "$hostsampler" ${lgsampler:-} 2>/dev/null || true
   pod_uids >>"$out/pod-uids.txt" 2>/dev/null || true
   if [[ "$scenario" == slow-opensearch ]]; then scripts/chaos/toxiproxy-route.sh off || true; fi
 }
@@ -155,4 +165,13 @@ kubectl --context "$ctx" -n "$ns" get pods --no-headers \
 grep '"msg":"result"\|"body":"result"' "$out/loadgen.log" || tail -5 "$out/loadgen.log"
 echo "results in $out"
 [[ "${KEEP_GRAFANA:-0}" == 1 ]] || echo "grafana is scaled to 0; kubectl -n $ns scale deploy/grafana --replicas=1 to view dashboards"
+kill "$hostsampler" 2>/dev/null || true
+wait "$hostsampler" 2>/dev/null || true
+if ! scripts/harness/host-verdict.sh "$out" && [[ "${HOST_GATE:-1}" == 1 ]] &&
+  grep -q '^host-contaminated' "$out/host-verdict.txt"; then
+  mkdir -p results/runs-host-contaminated
+  mv "$out" results/runs-host-contaminated/
+  echo "host-contaminated: moved to results/runs-host-contaminated/$(basename "$out")"
+  exit 75
+fi
 exit "$status"
