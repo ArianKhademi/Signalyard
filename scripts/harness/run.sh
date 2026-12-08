@@ -84,7 +84,12 @@ sample_node() {
     sleep 5
   done
 }
-pod_uids() { kubectl --context "$ctx" -n "$ns" get pods --no-headers -o custom-columns='UID:.metadata.uid,NAME:.metadata.name'; }
+# Static (mirror) pods' cgroups carry the config hash, not the API UID.
+pod_uids() {
+  kubectl --context "$ctx" get pods -A --no-headers \
+    -o custom-columns='UID:.metadata.uid,NAME:.metadata.name,MIRROR:.metadata.annotations.kubernetes\.io/config\.mirror' |
+    awk '{print $1, $2} $3 != "<none>" {print $3, $2}'
+}
 pod_uids >"$out/pod-uids.txt"
 sample_node &
 sampler=$!

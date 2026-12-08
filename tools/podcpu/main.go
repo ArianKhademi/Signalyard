@@ -69,10 +69,19 @@ func main() {
 			continue
 		}
 		name := names[r[1]]
+		if strings.HasPrefix(r[1], "_") {
+			name = r[1]
+		}
 		if name == "" {
 			name = "uid:" + r[1][:min(8, len(r[1]))]
 		}
-		byPod[name] = append(byPod[name], sample{t, u})
+		// Key by UID: a pod recreated under the same name (a killed broker)
+		// is a new cgroup with its own counter.
+		key := name
+		if !strings.HasPrefix(r[1], "_") {
+			key = name + " [" + r[1][:min(4, len(r[1]))] + "]"
+		}
+		byPod[key] = append(byPod[key], sample{t, u})
 		if !seen[r[0]] {
 			seen[r[0]] = true
 			times = append(times, r[0])

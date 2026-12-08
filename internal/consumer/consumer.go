@@ -27,6 +27,14 @@ type Config struct {
 	MaxPollRecords int
 	// FetchMaxWait bounds how long the broker holds a fetch waiting for data.
 	FetchMaxWait time.Duration
+	// FetchMaxBytes, FetchMaxPartitionBytes and MaxConcurrentFetches bound
+	// what the client prefetches. franz-go keeps fetched records
+	// decompressed until they are polled, so when the consumer falls behind
+	// the buffer fills to roughly MaxConcurrentFetches x FetchMaxBytes x the
+	// compression ratio (about 6.6x for OTLP logs with lz4).
+	FetchMaxBytes          int32
+	FetchMaxPartitionBytes int32
+	MaxConcurrentFetches   int
 	// ShutdownGrace is how long an in-flight batch may keep writing after
 	// shutdown starts before it is abandoned (and redelivered elsewhere).
 	ShutdownGrace time.Duration
@@ -48,7 +56,16 @@ type Consumer struct {
 // New creates the Kafka client. It does not start consuming.
 func New(cfg Config, proc Processor, m *Metrics, log *slog.Logger) (*Consumer, error) {
 	if cfg.MaxPollRecords <= 0 {
-		cfg.MaxPollRecords = 64
+		cfg.MaxPollRecords = 16
+	}
+	if cfg.FetchMaxBytes <= 0 {
+		cfg.FetchMaxBytes = 4 << 20
+	}
+	if cfg.FetchMaxPartitionBytes <= 0 {
+		cfg.FetchMaxPartitionBytes = 1 << 20
+	}
+	if cfg.MaxConcurrentFetches <= 0 {
+		cfg.MaxConcurrentFetches = 2
 	}
 	if cfg.FetchMaxWait <= 0 {
 		cfg.FetchMaxWait = 250 * time.Millisecond
@@ -72,7 +89,9 @@ func New(cfg Config, proc Processor, m *Metrics, log *slog.Logger) (*Consumer, e
 		kgo.BlockRebalanceOnPoll(),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 		kgo.FetchMaxWait(cfg.FetchMaxWait),
-		kgo.FetchMaxPartitionBytes(8 << 20),
+		kgo.FetchMaxBytes(cfg.FetchMaxBytes),
+		kgo.FetchMaxPartitionBytes(cfg.FetchMaxPartitionBytes),
+		kgo.MaxConcurrentFetches(cfg.MaxConcurrentFetches),
 		kgo.SessionTimeout(cfg.SessionTimeout),
 		kgo.HeartbeatInterval(time.Second),
 		kgo.OnPartitionsRevoked(c.onLost("revoked")),
