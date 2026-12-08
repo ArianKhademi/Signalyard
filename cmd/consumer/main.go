@@ -131,7 +131,10 @@ func ensureTemplates(ctx context.Context, c *opensearch.Client, log *slog.Logger
 		Shards:          env.Int("OPENSEARCH_SHARDS", 1),
 		Replicas:        env.Int("OPENSEARCH_REPLICAS", 0),
 		RefreshInterval: env.String("OPENSEARCH_REFRESH_INTERVAL", "1s"),
-		Codec:           env.String("OPENSEARCH_CODEC", "best_compression"),
+		// "default" (LZ4) costs less CPU per doc than best_compression
+		// (DEFLATE) at flush and merge; it beat best_compression in 3 of 3
+		// paired 50k runs (docs/results/README.md), at the cost of more disk.
+		Codec: env.String("OPENSEARCH_CODEC", "default"),
 		// "false" keeps resource in _source only; see opensearch.Settings.
 		ResourceNotIndexed: env.String("OPENSEARCH_RESOURCE_INDEXED", "true") == "false",
 	}

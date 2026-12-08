@@ -46,7 +46,7 @@ type Settings struct {
 	Shards          int
 	Replicas        int
 	RefreshInterval string
-	// Codec is the index codec; empty means best_compression.
+	// Codec is the index codec; empty means "default" (LZ4).
 	Codec string
 	// ResourceNotIndexed keeps the full resource map in _source (returned by
 	// the query API) without indexing it. The convention attributes are
@@ -63,7 +63,7 @@ func templates(s Settings) map[string]map[string]any {
 		"number_of_shards":   s.Shards,
 		"number_of_replicas": s.Replicas,
 		"refresh_interval":   s.RefreshInterval,
-		"codec":              cmp.Or(s.Codec, "best_compression"),
+		"codec":              cmp.Or(s.Codec, "default"),
 	}
 	logs := merge(promotedProps(), map[string]any{
 		"@timestamp":         date,
