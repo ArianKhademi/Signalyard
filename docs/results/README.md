@@ -9,7 +9,7 @@ Every number here comes from a run of `scripts/harness/run.sh` on the hardware b
 - `probes.csv.gz`, every latency probe;
 - `node.csv`, node pressure every 5 s;
 - `pods-cpu.csv.gz`, per-pod CPU every 5 s;
-- `opensearch.csv.gz`, write pool, indexing, merge, refresh, GC and search counters every 1 s;
+- `opensearch.csv.gz`, write pool, indexing, merge, refresh, GC and search counters every 1 s (and the JVM's uptime since 2026-12-09 22:47 UTC);
 - `consumer-env.txt`;
 - `loadgen-host.csv`.
 
@@ -18,6 +18,8 @@ Since 2026-12-08 15:00 UTC, runs also record:
 - `host.csv`, the Mac's swap-ins, compressor activity and free memory every 5 s;
 - `host-verdict.txt`;
 - `indices.txt`.
+
+Since 2026-12-09 22:47 UTC, runs also record `opensearch-indices.csv.gz`, the per-index refresh, flush, merge, segment and translog counters every 1 s.
 
 Broker-kill runs with `TIMELINE=1` add `kafkawatch.jsonl.gz`, Collector and consumer logs, and `prom/`.
 
@@ -130,7 +132,7 @@ LZ4 had been made the default on data later found to be confounded by host memor
 
 - **Decision.** best_compression won all three pairs, so it stays the default.
 - **Trade-off.** LZ4 used less OpenSearch CPU and more disk.
-- **Open question.** Its two slow runs were slow on spans (5.2 and 5.4 s), and why was not established.
+- **Open question.** Its two slow runs were slow on spans (5.2 and 5.4 s). They are short spans visibility stalls, the same effect as on 2026-12-09 ([below](#open-intermittent-spans-visibility-stalls-at-50000-evs)), whose cause is still open. Whether LZ4 makes them more likely was not tested further.
 
 ### Chaos
 
@@ -229,7 +231,7 @@ The ramp stops at the first failing rate, and that rate gets a third run with pr
 What the ramp found:
 
 - **Highest rate held with p99 under 2 s and zero loss: 50,000 ev/s.** That is the clean 2026-12-08 campaign (9 runs, 1.60–1.75 s) plus today's sanity run (1.81 s). Later on 2026-12-09, 50k runs ranged up to 5.4 s because of spans stalls (see [below](#open-intermittent-spans-visibility-stalls-at-50000-evs)). 60,000 ev/s took every event, with nothing lost, but one of its two runs had a p99 of 2.3 s.
-- **First failing rate: 75,000 ev/s.** Throughput held (99.91–99.92% acked) and nothing was lost or duplicated. But p99 ranged from 2.2 to 5.3 s across the three runs, and one run went over the 5 s limit. 100,000 ev/s and above were not run.
+- **First failing rate: 75,000 ev/s.** Throughput held (99.91–99.92% acked) and nothing was lost or duplicated. But p99 ranged from 2.2 to 5.3 s across the three runs, and one run went over the 5 s limit. Both slow runs had spans and logs visibility stalls, and the profiled run had none ([details](#open-intermittent-spans-visibility-stalls-at-50000-evs)), so the failure is not pure capacity. 100,000 ev/s and above were not run.
 - **The load generator was not the limit.** It used a mean of 19–24% of one Mac core at every rate, with a peak of 41% in the 50k sanity run, and it acked within 0.1% of the target.
 
 Where the time goes at 75,000 ev/s:
@@ -281,7 +283,22 @@ Spans stalls lasting 10–20 s hit 2 of the 3 runs at 10 s and 1 of the 3 at 6 s
 
 ### Open: intermittent spans visibility stalls at 50,000 ev/s
 
-On the evening of 2026-12-09, half of the clean 50k baselines had a **spans-only** stall lasting 10–20 s: 4 of the 8 runs without `TIMELINE=1`, and 3 of 3 with it. In the slow window almost every spans probe took 2–5 s. Logs and metrics were unaffected, and the stall landed at a different point in each run. On 2026-12-08, the same pattern appeared in 1 of 13 clean runs at 40–50k without `TIMELINE=1` (an LZ4 codec run, possibly the "slow spans" left unexplained in the codec test) and in 3 of 6 broker-kill runs with it. So 50k p99 on 2026-12-09 ranged from **1.8 to 5.4 s**, against 1.60–1.75 s for the 9 clean baselines on 2026-12-08.
+**Definition.** A stall is at least 2 consecutive seconds of the load, by probe emit time, in which at least 80% of one signal's probes took more than 2 s. Probes run at 25/s per signal. In a typical stall all 25 spans probes in each of 3–5 seconds took 2–5 s.
+
+**Where the stalls were** (clean-host runs, 30k and up):
+
+| Runs | With a stall | Stall windows |
+|---|---|---|
+| 2026-12-09 evening, 50k (11 runs) | **7** | spans only. 6 started 18–21 s into the load (3–4 s each); others at 45 s and 78 s |
+| 2026-12-09 sanity at 50k (19:59), 60k ramp (2 runs) | 0 | |
+| 2026-12-09 75k ramp (3 runs) | 2 | run `200940Z`: 9 windows from 21 s on, in both logs and spans, up to 13 s long; run `201329Z`: spans and logs at 85–89 s; the profiled run had none |
+| 2026-12-08 baselines at 30k, 40k, 50k (13 runs) | 0 | |
+| 2026-12-08 codec test at 40k (6 runs) | **both slow LZ4 runs** | spans at 11, 35, 76 and 96 s, and at 76 and 108 s. This is the "slow on spans" left unexplained in the codec test. |
+| 2026-12-08 kill-broker at 50k (6 runs, fault at 40 s) | 3 before the fault | spans at 21 s in all three |
+
+So 50k p99 on the evening of 2026-12-09 ranged from **1.8 to 5.4 s**, against 1.60–1.75 s for the 9 clean baselines on 2026-12-08.
+
+**The 75k ramp result is not pure capacity.** Run `200940Z` (p99 5,251 ms, the run that failed the ramp's 5 s rule) had stalls in both signals from 21 s on, and run `201329Z` (3,182 ms) had one at 85–89 s. The profiled run had none, and its p99 was 2,213 ms. OpenSearch's CPU and merge cost really did grow faster than the load at 75k (above). But part of the 75k tail is these stalls, so 75k is better read as "under 2.3 s without a stall, up to 5.3 s with them" than as a hard capacity limit.
 
 What is known:
 
@@ -289,9 +306,42 @@ What is known:
 - **Refreshes were slower.** Across the node, average refresh time in the 10–30 s window was 227–256 ms in the three early-stall runs checked, against 114–141 ms in two runs without a stall. Search time per query did not change. Merge time was similar.
 - **Not the cause:** the session timeout (control above), timeline capture (control above), and host memory (all these runs passed the gate, and the host compression rate did not differ between stalled and clean runs). No old-generation GC ran (0 collections). Heap was at 45% after the runs.
 
-What is not known is why spans refreshes stall and why it happened more often on 2026-12-09. One difference: OpenSearch had been restarted at 16:58 UTC (see [Host conditions](#host-conditions-and-a-gap-in-the-gate)). `opensearch.csv` samples node-level counters only, so it cannot tell the spans index from the logs index. Per-index refresh and merge stats would be the next measurement.
+#### Per-index sampling and an OpenSearch restart (22:47–23:22 UTC)
 
-This also affects the ramp: one 75k run had stalls in both spans and logs, so part of the 75k tail may be this effect rather than only OpenSearch running out of headroom.
+`opensearch-indices.csv` (new, [opensearch-index-sample.sh](../../scripts/harness/opensearch-index-sample.sh)) records each `logs-*` and `spans-*` index every second: refreshes, flushes, merges, segment count and translog. `opensearch.csv` now also records the OpenSearch JVM's uptime. The time cap was about 2 hours. The stall definition and the analysis scripts are in [evidence/spans-stall/](evidence/spans-stall).
+
+| Arm | Runs | OpenSearch uptime at load start | Stalls | p99 |
+|---|---:|---|---:|---|
+| Long-running OpenSearch, 50k | 3 | 5.9–6.0 h | 0 | 1,793–2,364 ms |
+| Restarted OpenSearch, 50k | 3 | 1–8 min | 0 | 1,854–1,906 ms |
+| 75k, to provoke a stall | 2 | 11–15 min | 1 (spans, 4 s) | 2,690 · 4,245 ms |
+| 50k after those | 2 | 19–22 min | 0 | 1,704–1,725 ms |
+
+All 10 runs were host-clean, with nothing missing or duplicated, and segment counts ran 0–37 per index in every run.
+
+**Uptime: no link.** No stalls with OpenSearch up 6 h, and none minutes after a restart. Earlier in the evening, 7 of 11 runs at 50k stalled. In this window, 0 of 8 did.
+
+**Segment count: no link to the level.** The one captured stall happened with only 9 segments in the spans index. It is linked to a **merge finishing** instead. Second by second, in the spans index of `20261209T231207Z-baseline-75000-repro` ([full table](evidence/spans-stall/stall-20261209T231207Z-by-second.txt)):
+
+| Seconds into load | Refreshes completed | Refresh ms | Segments | Merges running | Worst spans probe emitted in that period |
+|---|---:|---:|---:|---:|---|
+| 9.3–11.4 | 1 per s | 111–220 | 4 → 9 | 0 | 1.3–1.6 s |
+| 12.4–15.5 | **0** | 0 | 9 | **1** | 4.6, 5.1, 4.3, 3.3 s |
+| 16.6 | 1 | **3,304** | **9 → 2** | 0 | 2.0 s |
+| 17.7–19.8 | 1 per s | 97–663 | 5 → 10 | 0 | 1.3–1.4 s |
+
+Throughout, the spans index took 25,000–35,000 docs/s, the translog grew steadily, no flush happened, the write queue was 0 and young GC was normal. Indexing kept going; **making new documents visible stopped** until the merge finished. The same thing in miniature happened at 8.3 s: a 751 ms refresh as segments went 9 → 2, too short to show as a stall.
+
+Across all 10 runs ([per-run summary](evidence/spans-stall/refreshes-per-run.txt)), each index's longest refresh always coincided with a segment-count drop, that is, a merge finishing. Without a stall it took 564–1,555 ms; in the stall, 3,304 ms after a 4 s gap with no refresh. Translog flushes came about every 35 s at 50k (every 23 s at 75k), each at the 512 MB default threshold. None lined up with a stall, and the 18–21 s stall start seen earlier is before the first flush at 50k.
+
+**Conclusion.** The spans stalls are refreshes held up behind a merge of the index's young segments. They are the tail of a pattern present in every run: the refresh that coincides with a merge finishing is slow, usually 0.5–1.5 s, occasionally 3–5 s. The usual 18–21 s start fits this: every run starts from an empty index, so the first merges of young segments happen at about the same point. It also explains why only spans or logs stalls at a time, why it varies from run to run, and why the slow LZ4 runs were slow.
+
+**Still not known:**
+
+- **Why the refresh waits for the merge.** The Lucene and OpenSearch locking behind it was not examined.
+- **Why the stalls were frequent from 20:30 to 22:16 and rare afterwards.** It was 7 of 11 50k runs then, and 1 of 10 runs at 50–75k afterwards. Host memory, the session timeout, timeline capture and OpenSearch uptime were all ruled out.
+
+**Not tried:** merge policy settings, such as a larger floor segment so young segments merge less often; more shards per index, for smaller merges; a different refresh interval.
 
 ## Host memory pressure on 2026-12-08 morning
 
