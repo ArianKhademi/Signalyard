@@ -12,7 +12,9 @@
 #   pods-cpu.csv  every 5 s: cumulative CPU time of every pod (cgroup
 #                 usage_usec); pod-uids.txt maps the UIDs to pod names
 #   opensearch.csv  every 1 s: write thread pool, indexing, merge, refresh and
-#                 young-GC counters
+#                 young-GC counters, and the OpenSearch JVM's uptime
+#   opensearch-indices.csv  every 1 s, per logs-*/spans-* index: refresh,
+#                 flush, merge, segment-count, translog and indexing counters
 #   consumer-env.txt  the consumer deployments' environment for the run
 #   loadgen.log   loadgen's progress log
 #   kafkawatch.jsonl, otelcol.log, consumers.log, prom/
@@ -109,10 +111,12 @@ sample_node &
 sampler=$!
 scripts/harness/opensearch-sample.sh >"$out/opensearch.csv" &
 ossampler=$!
+scripts/harness/opensearch-index-sample.sh >"$out/opensearch-indices.csv" &
+osisampler=$!
 scripts/harness/host-sample.sh >"$out/host.csv" &
 hostsampler=$!
 cleanup() {
-  kill "$sampler" "$ossampler" "$hostsampler" ${lgsampler:-} 2>/dev/null || true
+  kill "$sampler" "$ossampler" "$osisampler" "$hostsampler" ${lgsampler:-} 2>/dev/null || true
   pod_uids >>"$out/pod-uids.txt" 2>/dev/null || true
   if [[ "$scenario" == slow-opensearch ]]; then scripts/chaos/toxiproxy-route.sh off || true; fi
 }
