@@ -1,0 +1,30 @@
+20261209T224735Z-baseline-50000-os-long | stalls: none
+    logs: longest refresh 743 ms at 84.9 s (segments 19 -> 13, merges running before: 2); longest gap with no refresh 3 s
+    spans: longest refresh 1146 ms at 108.9 s (segments 22 -> 15, merges running before: 2); longest gap with no refresh 3 s
+20261209T225054Z-baseline-50000-os-long | stalls: none
+    logs: longest refresh 992 ms at 97.3 s (segments 11 -> 4, merges running before: 1); longest gap with no refresh 1 s
+    spans: longest refresh 748 ms at 119.1 s (segments 22 -> 15, merges running before: 2); longest gap with no refresh 2 s
+20261209T225406Z-baseline-50000-os-long | stalls: none
+    logs: longest refresh 568 ms at 20.6 s (segments 10 -> 3, merges running before: 0); longest gap with no refresh 2 s
+    spans: longest refresh 692 ms at 115.0 s (segments 23 -> 16, merges running before: 1); longest gap with no refresh 2 s
+20261209T225808Z-baseline-50000-os-fresh | stalls: none
+    logs: longest refresh 776 ms at 95.4 s (segments 20 -> 4, merges running before: 1); longest gap with no refresh 1 s
+    spans: longest refresh 586 ms at 112.0 s (segments 13 -> 6, merges running before: 0); longest gap with no refresh 1 s
+20261209T230121Z-baseline-50000-os-fresh | stalls: none
+    logs: longest refresh 1044 ms at 52.8 s (segments 11 -> 3, merges running before: 1); longest gap with no refresh 3 s
+    spans: longest refresh 692 ms at 74.6 s (segments 21 -> 14, merges running before: 2); longest gap with no refresh 3 s
+20261209T230435Z-baseline-50000-os-fresh | stalls: none
+    logs: longest refresh 998 ms at 62.0 s (segments 10 -> 3, merges running before: 1); longest gap with no refresh 2 s
+    spans: longest refresh 611 ms at 101.4 s (segments 13 -> 6, merges running before: 0); longest gap with no refresh 2 s
+20261209T230819Z-baseline-75000-repro | stalls: none
+    logs: longest refresh 832 ms at 117.0 s (segments 23 -> 16, merges running before: 1); longest gap with no refresh 2 s
+    spans: longest refresh 1555 ms at 64.7 s (segments 20 -> 14, merges running before: 2); longest gap with no refresh 2 s
+20261209T231207Z-baseline-75000-repro | stalls: traces@11s+4s
+    logs: longest refresh 1026 ms at 102.5 s (segments 21 -> 6, merges running before: 1); longest gap with no refresh 2 s
+    spans: longest refresh 3304 ms at 16.6 s (segments 9 -> 2, merges running before: 1); longest gap with no refresh 4 s
+20261209T231554Z-baseline-50000-repro | stalls: none
+    logs: longest refresh 731 ms at 117.2 s (segments 22 -> 15, merges running before: 2); longest gap with no refresh 3 s
+    spans: longest refresh 571 ms at 13.4 s (segments 9 -> 2, merges running before: 0); longest gap with no refresh 1 s
+20261209T231906Z-baseline-50000-repro | stalls: none
+    logs: longest refresh 699 ms at 52.7 s (segments 10 -> 3, merges running before: 1); longest gap with no refresh 3 s
+    spans: longest refresh 564 ms at 103.5 s (segments 23 -> 15, merges running before: 2); longest gap with no refresh 3 s
