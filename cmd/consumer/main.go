@@ -111,7 +111,11 @@ func run(log *slog.Logger) error {
 		MaxConcurrentFetches:   env.Int("MAX_CONCURRENT_FETCHES", 2),
 		FetchMaxWait:           env.Duration("FETCH_MAX_WAIT", 250*time.Millisecond),
 		ShutdownGrace:          env.Duration("SHUTDOWN_GRACE", 20*time.Second),
-		SessionTimeout:         env.Duration("SESSION_TIMEOUT", 10*time.Second),
+		// 6 s is the brokers' group.min.session.timeout.ms. Against 10 s it
+		// cut kill-consumer p99 at 20k from 8.9 s to 5.1 s (median of 3),
+		// with no rebalances in six 50k baselines (docs/results/README.md).
+		SessionTimeout:    env.Duration("SESSION_TIMEOUT", 6*time.Second),
+		HeartbeatInterval: env.Duration("HEARTBEAT_INTERVAL", time.Second),
 	}, proc, m, log)
 	if err != nil {
 		return err

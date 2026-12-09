@@ -40,6 +40,8 @@ type Config struct {
 	ShutdownGrace time.Duration
 	// SessionTimeout is how quickly the group notices a crashed member.
 	SessionTimeout time.Duration
+	// HeartbeatInterval should stay at most a third of SessionTimeout.
+	HeartbeatInterval time.Duration
 	// LagInterval is how often the lag gauge is refreshed from the brokers.
 	LagInterval time.Duration
 }
@@ -77,7 +79,10 @@ func New(cfg Config, proc Processor, m *Metrics, log *slog.Logger) (*Consumer, e
 		cfg.LagInterval = 5 * time.Second
 	}
 	if cfg.SessionTimeout <= 0 {
-		cfg.SessionTimeout = 10 * time.Second
+		cfg.SessionTimeout = 6 * time.Second
+	}
+	if cfg.HeartbeatInterval <= 0 {
+		cfg.HeartbeatInterval = time.Second
 	}
 	m.Init(cfg.Signal)
 	c := &Consumer{cfg: cfg, proc: proc, m: m, log: log}
@@ -93,7 +98,7 @@ func New(cfg Config, proc Processor, m *Metrics, log *slog.Logger) (*Consumer, e
 		kgo.FetchMaxPartitionBytes(cfg.FetchMaxPartitionBytes),
 		kgo.MaxConcurrentFetches(cfg.MaxConcurrentFetches),
 		kgo.SessionTimeout(cfg.SessionTimeout),
-		kgo.HeartbeatInterval(time.Second),
+		kgo.HeartbeatInterval(cfg.HeartbeatInterval),
 		kgo.OnPartitionsRevoked(c.onLost("revoked")),
 		kgo.OnPartitionsLost(c.onLost("lost")),
 		kgo.OnPartitionsAssigned(func(_ context.Context, _ *kgo.Client, a map[string][]int32) {
