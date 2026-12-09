@@ -212,7 +212,8 @@ Follow-ups on 2026-12-09, on the same setup, with the host gate on ([details](do
 |---|---|
 | Throughput ramp, 2 runs × 120 s per rate, stop at the first rate with acked < 99% of target, p99 > 5 s or any loss | 60,000 ev/s: all acked, 0 lost, p99 1.9 and 2.3 s. **75,000 ev/s: first failure**: all acked and 0 lost, but p99 2.2–5.3 s over 3 runs. The highest rate held with p99 under 2 s and zero loss is **50,000 ev/s**. |
 | Bottleneck at 75,000 ev/s | OpenSearch, single node, one shard per index: 4.0–4.8 cores (2.4 at 50k), merge time up to 2.3× and refresh time up to 2.1× those at 50k, one merge thread at 47% of a core. The load generator used about 24% of one core. |
-| Kafka session timeout 10 s → 6 s | kill-consumer p99 at 20k: **5.1 s** median (4.8–5.5) against 8.9 s (8.3–9.4). No rebalances in six 50k baselines. Kept as the default. |
+| Kafka session timeout 10 s → 6 s | kill-consumer p99 at 20k: **5.1 s** median (4.8–5.5) against 8.9 s (8.3–9.4). No rebalances in six 50k baselines, and alternating 10 s and 6 s runs showed no baseline cost. Now the default, deployed and verified: the group is back to Stable 6.8 s after a kill. |
+| 50k re-runs, evening of 2026-12-09 | Throughput and zero loss held, but p99 ranged **1.8–5.4 s**: intermittent spans-only visibility stalls of 10–20 s inside OpenSearch, in 7 of 11 runs. The cause is not found yet. Not the host (gate), not the session timeout, not the timeline capture. |
 
 What changed from the first published numbers, and why:
 
@@ -224,6 +225,7 @@ What changed from the first published numbers, and why:
 
 - **One node, one laptop.** It is one Kubernetes node in one VM on a 24 GiB Mac. The three Kafka brokers share one disk and kernel, so RF 3 and `min.insync.replicas=2` are exercised against a broker process dying, not a machine or disk failing. OpenSearch is one node with no replicas.
 - **The hardware ceiling is the Mac's RAM.** The pipeline's VM, any other VM and the desktop apps share 24 GiB. When they don't fit, macOS swaps the VM and latency goes from under 2 s to minutes with no change to the pipeline. That happened on 2026-12-08 and is documented. On 2026-12-09, after the other workloads had stopped, the VM's memory was still sitting in the compressor; one run passed the swap-in limits and still had a 19 s p99. The gate now checks compressor churn too. It detects these cases and reruns; it doesn't prevent them.
+- **50k latency is not stable from day to day.** The same 50k baseline gave p99 1.60–1.75 s on 2026-12-08 and 1.8–5.4 s on 2026-12-09, from spans stalls inside OpenSearch whose cause is still open ([details](docs/results/README.md#open-intermittent-spans-visibility-stalls-at-50000-evs)).
 - **Throughput ceiling is a single OpenSearch node.** At 75k, p99 crossed 5 s in one of three runs while OpenSearch merges and refreshes fell behind. Nothing was lost, and the rest of the pipeline stayed light. Refresh interval, merge policy, more shards and more data nodes were not tested.
 - **Shared machine.** The load generator shares the physical machine. Three runs per configuration is not enough for confidence intervals, and the broker-kill before/after ranges overlap.
 - **Latency resolution.** Latency has 100 ms resolution plus one query round trip. Its floor is set by the 1 s OpenSearch refresh.

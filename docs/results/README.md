@@ -180,7 +180,7 @@ Per-pod CPU, averaged over the clean 50k runs (`pods-cpu.csv`):
 
 ## Follow-ups on 2026-12-09
 
-Two follow-ups ran between 19:52 and 20:48 UTC, on the same cluster, settings and images as the clean-host campaign. They tested the throughput ceiling and a shorter Kafka session timeout. Raw data is in [runs-20261209-clean/](runs-20261209-clean). The runs the host-health gate rejected are in [runs-20261209-host-contaminated/](runs-20261209-host-contaminated).
+Two follow-ups ran between 19:52 and 20:48 UTC, on the same cluster, settings and images as the clean-host campaign. They tested the throughput ceiling and a shorter Kafka session timeout. Controls and a redeploy followed at 21:41–22:20 UTC. Raw data is in [runs-20261209-clean/](runs-20261209-clean). The runs the host-health gate rejected are in [runs-20261209-host-contaminated/](runs-20261209-host-contaminated).
 
 ### Host conditions, and a gap in the gate
 
@@ -205,7 +205,7 @@ The 17:25 run passed the swap-in limits but was 11× slower than a clean run. Th
 
 More desktop apps were then closed. At the 19:52 UTC idle check, swap-ins were 0/s and compressions 2,864/s. Two more sanity attempts were rejected on compression alone, at 21,366/s and then 11,118/s, with p99 2.2 and 1.9 s and zero swap-ins. The third passed: p99 1,814 ms, compressions 5,574/s.
 
-All 9 rejected runs from 2026-12-09 are in `runs-20261209-host-contaminated/`: 6 sanity attempts and the first attempts of the three 6 s baselines. Two runs were stopped by hand partway and are not kept. One was a sanity retry stopped while the host was swapping, the other stopped to give another project the Docker VM.
+All 12 rejected runs from 2026-12-09 are in `runs-20261209-host-contaminated/`: 7 sanity attempts, the first attempts of the three 6 s baselines, and two 10 s control runs. Two runs were stopped by hand partway and are not kept. One was a sanity retry stopped while the host was swapping, the other stopped to give another project the Docker VM.
 
 ### Throughput ceiling
 
@@ -228,7 +228,7 @@ The ramp stops at the first failing rate, and that rate gets a third run with pr
 
 What the ramp found:
 
-- **Highest rate held with p99 under 2 s and zero loss: 50,000 ev/s.** That is the clean 2026-12-08 campaign (9 runs, 1.60–1.75 s) plus today's sanity run (1.81 s). 60,000 ev/s took every event, with nothing lost, but one of its two runs had a p99 of 2.3 s.
+- **Highest rate held with p99 under 2 s and zero loss: 50,000 ev/s.** That is the clean 2026-12-08 campaign (9 runs, 1.60–1.75 s) plus today's sanity run (1.81 s). Later on 2026-12-09, 50k runs ranged up to 5.4 s because of spans stalls (see [below](#open-intermittent-spans-visibility-stalls-at-50000-evs)). 60,000 ev/s took every event, with nothing lost, but one of its two runs had a p99 of 2.3 s.
 - **First failing rate: 75,000 ev/s.** Throughput held (99.91–99.92% acked) and nothing was lost or duplicated. But p99 ranged from 2.2 to 5.3 s across the three runs, and one run went over the 5 s limit. 100,000 ev/s and above were not run.
 - **The load generator was not the limit.** It used a mean of 19–24% of one Mac core at every rate, with a peak of 41% in the 50k sanity run, and it acked within 0.1% of the target.
 
@@ -260,10 +260,38 @@ The kill-consumer p99 of about 8.9 s was set by the 10 s session timeout: the ki
 What the 6 s runs showed:
 
 - **No spurious rebalances.** `kafkawatch` polled the groups every 250 ms in all six 50k baselines: the three clean ones and the three the host gate rejected, which ran under heavy host compression. The groups never left Stable, and the consumers logged no partition assignments, revocations or losses.
-- **Decision: kept.** The default is now 6 s (`cmd/consumer`, `internal/consumer`). The cluster ran with 10 s again after the runs and picks up 6 s at the next deploy.
+- **Decision: kept.** The default is now 6 s (`cmd/consumer`, `internal/consumer`), deployed at 21:41 UTC and verified below.
 - **Caveat.** The 10 s numbers come from the day before, not interleaved runs. The two ranges do not overlap.
 
-**An open anomaly in the 6 s baselines.** The three clean 50k baselines had a p99 of 4,105–4,244 ms. It was entirely from spans, between 10 and 30 s into the load: 99–104 span probes over 2 s, peaking at about 5 s, then normal. Logs were at 1.75–1.91 s, and node CPU, OpenSearch CPU, merge and refresh time all matched the sanity run. A session timeout cannot change latency without a rebalance, and there were none. These runs had `TIMELINE=1`, which adds the `kafkawatch` poller and log and metric capture. The same span stall, at the same point in the load, appears in one 2026-12-08 run with `TIMELINE=1` and the 10 s timeout, before its fault: `20261208T155538Z-kill-broker-50000-clean`, 101 probes over 2 s, max 4.8 s. It does not appear in any run without `TIMELINE=1`. So the timeline capture is the likely trigger, not the session timeout, but that was not confirmed with a control run.
+**Checked: the 6 s timeout does not slow the baselines.** The three clean 6 s baselines above had a p99 of 4,105–4,244 ms. All of it came from spans, between 10 and 30 s into the load, while logs stayed under 1.91 s. Two controls followed, after a redeploy that made 6 s the default (22:16 UTC):
+
+- **Timeline capture is not the trigger.** A 50k run with `TIMELINE=1` off had the same spans stall (`20261209T214549Z-baseline-50000-ctl-sanity`: 100 probes over 2 s between 10 and 30 s, p99 4,164 ms).
+- **The session timeout is not the trigger.** Three pairs at 50k, alternating `SESSION_TIMEOUT=10s` and the 6 s default, `TIMELINE=0`. Every run started with a consumer rollout and a settled cluster.
+
+| Pair | 10 s p99 | 6 s p99 |
+|---|---:|---:|
+| 1 | 1,894 ms | 1,927 ms |
+| 2 | 5,386 ms | 4,299 ms |
+| 3 | 4,014 ms | 2,004 ms |
+| Median | 4,014 ms | 2,004 ms |
+
+Spans stalls lasting 10–20 s hit 2 of the 3 runs at 10 s and 1 of the 3 at 6 s. Nothing was missing or duplicated in any run.
+
+**Verified on the deployed default.** A kill-consumer run at 20k on the redeployed consumers, with no override, showed the group back to Stable with 2 members 6.8 s after the SIGKILL. It had been 6.6 s with the override, and the 10 s timeout would have taken about 10.6 s. p99 was 5,321 ms. No duplicates were rejected this time, because the kill landed between batches (`20261209T221725Z-kill-consumer-20000-st6-deployed`).
+
+### Open: intermittent spans visibility stalls at 50,000 ev/s
+
+On the evening of 2026-12-09, half of the clean 50k baselines had a **spans-only** stall lasting 10–20 s: 4 of the 8 runs without `TIMELINE=1`, and 3 of 3 with it. In the slow window almost every spans probe took 2–5 s. Logs and metrics were unaffected, and the stall landed at a different point in each run. On 2026-12-08, the same pattern appeared in 1 of 13 clean runs at 40–50k without `TIMELINE=1` (an LZ4 codec run, possibly the "slow spans" left unexplained in the codec test) and in 3 of 6 broker-kill runs with it. So 50k p99 on 2026-12-09 ranged from **1.8 to 5.4 s**, against 1.60–1.75 s for the 9 clean baselines on 2026-12-08.
+
+What is known:
+
+- **It is inside OpenSearch, not upstream.** During the stall the traces consumers had 0–1 records of lag and wrote a steady 20,000 spans/s, and the Collector sent a steady 20,000/s. The spans were written on time but became searchable late.
+- **Refreshes were slower.** Across the node, average refresh time in the 10–30 s window was 227–256 ms in the three early-stall runs checked, against 114–141 ms in two runs without a stall. Search time per query did not change. Merge time was similar.
+- **Not the cause:** the session timeout (control above), timeline capture (control above), and host memory (all these runs passed the gate, and the host compression rate did not differ between stalled and clean runs). No old-generation GC ran (0 collections). Heap was at 45% after the runs.
+
+What is not known is why spans refreshes stall and why it happened more often on 2026-12-09. One difference: OpenSearch had been restarted at 16:58 UTC (see [Host conditions](#host-conditions-and-a-gap-in-the-gate)). `opensearch.csv` samples node-level counters only, so it cannot tell the spans index from the logs index. Per-index refresh and merge stats would be the next measurement.
+
+This also affects the ramp: one 75k run had stalls in both spans and logs, so part of the 75k tail may be this effect rather than only OpenSearch running out of headroom.
 
 ## Host memory pressure on 2026-12-08 morning
 
@@ -453,7 +481,7 @@ The loss results still stand: all of these runs had zero missing and zero duplic
 
 - **Production scale.** It is one Kubernetes node on one laptop VM. The three Kafka brokers share one disk and one kernel, so RF 3 protects against a broker process dying, not against a disk or machine failing. OpenSearch is a single node with no replicas.
 - **Measurement independence.** The load generator ran on the same physical machine, outside the VM but sharing its CPU and memory bus.
-- **Statistical confidence.** Each configuration ran 3 times on 2026-12-08 and twice on 2026-12-07, not enough for confidence intervals. The host-pressure and degraded-VM runs show how much the environment alone can move p99. The broker-kill before/after ranges overlap.
+- **Statistical confidence.** Each configuration ran 3 times on 2026-12-08 and twice on 2026-12-07, not enough for confidence intervals. The same 50k baseline gave 1.60–1.75 s on 2026-12-08 and 1.8–5.4 s on 2026-12-09 (intermittent spans stalls, cause not found). The host-pressure and degraded-VM runs show how much the environment alone can move p99. The broker-kill before/after ranges overlap.
 - **Hardware ceiling.** Everything runs on one 24 GiB Mac. The pipeline's VM, any other VMs and the desktop apps share that RAM, and when it runs short the results are about the Mac, not the pipeline. The host-health gate detects this; it does not prevent it.
 - **Rates above 75,000 ev/s.** Not tested. The ramp stopped at 75,000 ev/s, the first rate to fail (p99 over 5 s in one of two runs), and 60,000 ev/s held throughput but not p99 under 2 s in both runs. Two runs per rate cannot place the latency limit more precisely.
 - **Exact latency.** Latency has 100 ms polling resolution (50 ms on 2026-12-07) plus one query round trip, and includes the 1 s OpenSearch refresh.
