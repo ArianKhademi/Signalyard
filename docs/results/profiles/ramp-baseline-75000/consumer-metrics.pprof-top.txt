@@ -1,0 +1,34 @@
+File: consumer
+Build ID: d447476fc9abc74ad7d31debd561d623050728c3
+Type: cpu
+Time: 2026-12-09 15:18:16 EST
+Duration: 30s, Total samples = 2.31s ( 7.70%)
+Showing nodes accounting for 1.17s, 50.65% of 2.31s total
+Dropped 197 nodes (cum <= 0.01s)
+Showing top 25 nodes out of 242
+      flat  flat%   sum%        cum   cum%
+     0.16s  6.93%  6.93%      0.16s  6.93%  internal/runtime/syscall/linux.Syscall6
+     0.12s  5.19% 12.12%      0.55s 23.81%  google.golang.org/protobuf/internal/impl.(*MessageInfo).unmarshalPointerEager
+     0.12s  5.19% 17.32%      0.12s  5.19%  runtime.memclrNoHeapPointers
+     0.08s  3.46% 20.78%      0.18s  7.79%  sort.insertionSort_func
+     0.07s  3.03% 23.81%      0.07s  3.03%  runtime.memmove
+     0.05s  2.16% 25.97%      0.06s  2.60%  internal/runtime/maps.(*Map).putSlotSmallFastStr
+     0.05s  2.16% 28.14%      0.06s  2.60%  runtime.mallocgcTinySC2
+     0.05s  2.16% 30.30%      0.05s  2.16%  runtime.typedmemmove
+     0.04s  1.73% 32.03%      0.05s  2.16%  google.golang.org/protobuf/encoding/protowire.AppendVarint
+     0.04s  1.73% 33.77%      0.04s  1.73%  runtime.futex
+     0.04s  1.73% 35.50%      0.20s  8.66%  runtime.growslice
+     0.03s  1.30% 36.80%      0.03s  1.30%  github.com/klauspost/compress/s2.encodeSnappyBetterBlockAsm12B
+     0.03s  1.30% 38.10%      0.08s  3.46%  internal/reflectlite.typedmemmove
+     0.03s  1.30% 39.39%      0.03s  1.30%  runtime.madvise
+     0.03s  1.30% 40.69%      0.04s  1.73%  runtime.mallocgcSmallScanNoHeaderSC2
+     0.03s  1.30% 41.99%      0.05s  2.16%  runtime.pcvalue
+     0.03s  1.30% 43.29%      0.05s  2.16%  runtime.resolveTypeOff
+     0.03s  1.30% 44.59%      0.03s  1.30%  strings.(*Builder).copyCheck (inline)
+     0.02s  0.87% 45.45%      0.21s  9.09%  github.com/ArianKhademi/signalyard/internal/decode.labelsFor
+     0.02s  0.87% 46.32%      0.10s  4.33%  internal/reflectlite.Swapper.func9
+     0.02s  0.87% 47.19%      0.02s  0.87%  internal/runtime/maps.memHashAES
+     0.02s  0.87% 48.05%      0.02s  0.87%  reflect.packEfaceData
+     0.02s  0.87% 48.92%      0.02s  0.87%  runtime.(*mspan).countAlloc (inline)
+     0.02s  0.87% 49.78%      0.04s  1.73%  runtime.(*stkframe).getStackMap
+     0.02s  0.87% 50.65%      0.02s  0.87%  runtime.adjustpointers

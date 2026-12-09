@@ -1,0 +1,34 @@
+File: consumer
+Build ID: d447476fc9abc74ad7d31debd561d623050728c3
+Type: cpu
+Time: 2026-12-09 15:18:15 EST
+Duration: 30s, Total samples = 4.46s (14.87%)
+Showing nodes accounting for 1.99s, 44.62% of 4.46s total
+Dropped 275 nodes (cum <= 0.02s)
+Showing top 25 nodes out of 263
+      flat  flat%   sum%        cum   cum%
+     0.25s  5.61%  5.61%      0.25s  5.61%  runtime.memclrNoHeapPointers
+     0.14s  3.14%  8.74%      0.14s  3.14%  runtime.memmove
+     0.13s  2.91% 11.66%      1.07s 23.99%  encoding/json/v2.makeStructArshaler.func2
+     0.12s  2.69% 14.35%      0.14s  3.14%  encoding/json/internal/jsonwire.AppendQuote
+     0.12s  2.69% 17.04%      0.12s  2.69%  runtime.madvise
+     0.10s  2.24% 19.28%      0.10s  2.24%  runtime.futex
+     0.10s  2.24% 21.52%      0.16s  3.59%  runtime.tryDeferToSpanScan
+     0.09s  2.02% 23.54%      0.56s 12.56%  google.golang.org/protobuf/internal/impl.(*MessageInfo).unmarshalPointerEager
+     0.09s  2.02% 25.56%      0.11s  2.47%  runtime.resolveTypeOff
+     0.08s  1.79% 27.35%      0.70s 15.70%  runtime.mallocgc
+     0.07s  1.57% 28.92%      0.13s  2.91%  runtime.scanObjectsSmall
+     0.06s  1.35% 30.27%      0.06s  1.35%  encoding/json/internal/jsonflags.Flags.Get
+     0.06s  1.35% 31.61%      0.06s  1.35%  internal/runtime/syscall/linux.Syscall6
+     0.06s  1.35% 32.96%      0.07s  1.57%  runtime.mallocgcTinySC2
+     0.06s  1.35% 34.30%      0.06s  1.35%  runtime.typePointers.next
+     0.05s  1.12% 35.43%      0.05s  1.12%  crypto/internal/fips140/sha256.blockSHA2
+     0.05s  1.12% 36.55%      0.10s  2.24%  reflect.Value.Elem
+     0.05s  1.12% 37.67%      0.05s  1.12%  runtime.(*mspan).writeHeapBitsSmall
+     0.05s  1.12% 38.79%      0.08s  1.79%  runtime.mallocgcSmallScanNoHeaderSC2
+     0.05s  1.12% 39.91%      0.05s  1.12%  runtime.tgkill
+     0.05s  1.12% 41.03%      0.05s  1.12%  unicode/utf8.Valid
+     0.04s   0.9% 41.93%      0.15s  3.36%  encoding/json/jsontext.(*encoderState).WriteToken
+     0.04s   0.9% 42.83%      0.12s  2.69%  encoding/json/v2.makeStringArshaler.func1
+     0.04s   0.9% 43.72%      0.15s  3.36%  google.golang.org/protobuf/internal/impl.(*MessageInfo).sizePointerSlow
+     0.04s   0.9% 44.62%      0.05s  1.12%  internal/runtime/maps.(*Iter).Next

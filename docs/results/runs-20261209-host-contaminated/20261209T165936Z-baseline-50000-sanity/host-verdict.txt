@@ -1,0 +1,1 @@
+host-contaminated: swap-ins mean 603/s, peak 7583/s (limits 100, 1000); compressions mean 123385/s; min free 35%; swap used 7576.88 MB at end; 383 s sampled
