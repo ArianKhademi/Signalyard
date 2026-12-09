@@ -1,0 +1,9 @@
+opensearch-0                                  2     Unknown     255      2026-12-09T16:52:50Z
+prometheus-0                                  6     Unknown     255      2026-12-09T16:52:50Z
+signalyard-dual-0                             2     Unknown     255      2026-12-09T16:52:50Z
+signalyard-dual-1                             2     Unknown     255      2026-12-09T16:52:50Z
+signalyard-dual-2                             2     Unknown     255      2026-12-09T16:52:50Z
+signalyard-entity-operator-6f666f54cd-vj4mv   17    Error       1        2026-12-09T16:53:14Z
+signalyard-kafka-exporter-765456bd59-kqjdc    11    Error       255      2026-12-09T16:53:18Z
+strimzi-cluster-operator-9c5c6c75b-ljhn8      15    Completed   0        2026-12-09T19:37:57Z
+toxiproxy-bb79b9694-gq9s2                     6     Unknown     255      2026-12-09T16:52:50Z

@@ -1,0 +1,3 @@
+index            docs.count store.size pri.store.size
+spans-2026.12.09     960000  433318770      433318770
+logs-2026.12.09      960000  213367307      213367307
