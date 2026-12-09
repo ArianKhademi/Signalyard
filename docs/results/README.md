@@ -26,6 +26,7 @@ Regenerate a table with:
 ```bash
 go run ./tools/resultstable docs/results/runs-20261208-clean/*            # one row per run
 go run ./tools/resultstable -summary docs/results/runs-20261208-clean/*   # median (min–max) per scenario
+go run ./tools/resultstable -summary docs/results/runs-20261209-clean/*   # 2026-12-09 ramp and session timeout
 go run ./tools/killtimeline docs/results/runs-20261208-clean/<a kill-broker run>
 go run ./tools/podcpu docs/results/runs-20261208-clean/<run>
 ```
@@ -84,12 +85,15 @@ These stayed the same:
 The Docker VM's memory is ordinary macOS memory. When the Mac runs short, macOS compresses and swaps the VM's pages, and everything in the VM slows down. Nothing in the VM's own counters shows it (see [below](#host-memory-pressure-on-2026-12-08-morning)). So every run since 15:00 UTC on 2026-12-08 works as follows:
 
 1. **Sampling.** The Mac's `vm_stat` swap-ins and compressor activity and its free-memory level are recorded every 5 s ([host-sample.sh](../../scripts/harness/host-sample.sh)).
-2. **Verdict.** A run is **host-contaminated** if swap-ins average more than **100 pages/s** over the run, or exceed **1,000 pages/s** in any 5 s interval ([host-verdict.sh](../../scripts/harness/host-verdict.sh)). Pages are 16 KiB, so 100/s is about 1.6 MiB/s.
+2. **Verdict.** A run is **host-contaminated** if any of these hold ([host-verdict.sh](../../scripts/harness/host-verdict.sh)):
+   - swap-ins average more than **100 pages/s** over the run (pages are 16 KiB, so 100/s is about 1.6 MiB/s);
+   - swap-ins exceed **1,000 pages/s** in any 5 s interval;
+   - compressions average more than **10,000 pages/s** over the run. This limit was added on 2026-12-09, after a run passed both swap-in limits while the VM's memory churned through the compressor (see [below](#host-conditions-and-a-gap-in-the-gate)).
 3. **Handling.** A contaminated run is moved to `runs-host-contaminated/`, rerun up to 3 times and left out of the tables.
 
 Before the clean-host campaign, a 60 s idle check with the cluster up gave a swap-in mean of 6/s, a peak of 29/s and 71% of memory free ([evidence](evidence/host-memory/idle-check)).
 
-**No run in the clean-host campaign was host-contaminated.** Across the 34 runs the highest 5 s swap-in rate was 674/s (the first codec run), and the highest run mean was 35/s.
+**No run in the clean-host campaign was host-contaminated.** Across the 34 runs the highest 5 s swap-in rate was 674/s (the first codec run), and the highest run mean was 35/s. Re-judged with the compression limit, all 34 still pass: the highest run mean was 7,040 compressions/s.
 
 ## Clean-host campaign (2026-12-08 15:00–16:57 UTC)
 
@@ -138,7 +142,7 @@ LZ4 had been made the default on data later found to be confounded by host memor
 | slow-opensearch | 20,000 | +500 ± 100 ms on every consumer→OpenSearch response for 40 s (via toxiproxy) | 19,986 | 976 | 2,429 (2,354–2,478) | 0 | 0 |
 | restart-collector | 20,000 | rolling restart; new pod Ready 2.2–3.2 s after the rollout started; 136–181 client retries | 19,991 | 729 | 1,953 (1,529–1,979) | 0 | 0 |
 
-- **Kill-consumer.** Latency rises because the dead member's partitions wait out the 10 s Kafka session timeout before they are reassigned.
+- **Kill-consumer.** Latency rises because the dead member's partitions wait out the 10 s Kafka session timeout before they are reassigned. A 6 s timeout cut this to 5.1 s on 2026-12-09 and is now the default ([below](#kafka-session-timeout-10-s--6-s)).
 - **Restart-collector.** The client retries are OTLP exports that hit the old pod while it shut down. All were accepted on retry.
 
 ### Broker kill at 50,000 ev/s
@@ -172,7 +176,94 @@ Per-pod CPU, averaged over the clean 50k runs (`pods-cpu.csv`):
 - **Consumers.** They used 4.6–7.5% of one core each. The Collector used 11%.
 - **OpenSearch hot threads.** The busiest thread was a Lucene merge (31% of a core). Write threads were at about 13% each.
 
-**There is no CPU bottleneck at 50,000 ev/s on a clean host.** The p99 of about 1.7 s is mostly the 1 s refresh interval plus batching. A lower refresh interval would lower the floor at the cost of more segments and merges; that was not tested. Higher rates than 50,000 ev/s were not run.
+**There is no CPU bottleneck at 50,000 ev/s on a clean host.** The p99 of about 1.7 s is mostly the 1 s refresh interval plus batching. A lower refresh interval would lower the floor at the cost of more segments and merges; that was not tested. Above 50,000 ev/s, OpenSearch merging and refresh become the limit (see [Throughput ceiling](#throughput-ceiling)).
+
+## Follow-ups on 2026-12-09
+
+Two follow-ups ran between 19:52 and 20:48 UTC, on the same cluster, settings and images as the clean-host campaign. They tested the throughput ceiling and a shorter Kafka session timeout. Raw data is in [runs-20261209-clean/](runs-20261209-clean). The runs the host-health gate rejected are in [runs-20261209-host-contaminated/](runs-20261209-host-contaminated).
+
+### Host conditions, and a gap in the gate
+
+Before the first attempt (16:59 UTC), three things were found:
+
+- **The kind node was stopped.** It had been killed at 06:55 UTC, while Docker restarted, and was started again.
+- **Another kind cluster was resident.** It belonged to another project and took 2.7 GiB in the same Docker VM. It had been running since 06:29.
+- **A desktop LLM process held 5.1 GB.**
+
+The first 50k sanity run swapped in at a mean of 603 pages/s and was rejected. The other cluster and the LLM process were then stopped. Three more attempts at 17:18–17:29 showed the gate's gap:
+
+| Attempt | Swap-ins/s mean (peak 5 s) | Compressions/s mean | Node `cpu some` | p99 |
+|---|---|---:|---:|---:|
+| 17:18 | 272 (5,428) | 31,151 | | 4.6 s |
+| 17:22 | 109 (2,186) | 51,278 | 31.6% | 10.7 s |
+| 17:25 | **54 (480)** | **42,910** | 28.1% | **19.0 s** |
+| Clean runs of 2026-12-08 (34) | at most 35 | 0–7,040 (median 442) | 0.6–4.3% | |
+
+The 17:25 run passed the swap-in limits but was 11× slower than a clean run. The VM's memory was still sitting in the Mac's compressor after the other workloads stopped. The compressor held 28.8 GiB of data in 11.7 GiB of RAM, and only about 70 MB was free. So every page the VM touched was decompressed and another was compressed. The Mac decompressed 41,667 pages/s, and OpenSearch needed 4.6 cores for the same 50k load (2.4 on a clean host).
+
+**Gate change.** A run is now also host-contaminated if compressions average more than **10,000 pages/s** over the run ([host-verdict.sh](../../scripts/harness/host-verdict.sh)). All 34 clean runs of 2026-12-08 still pass, and all of today's slow runs are flagged.
+
+More desktop apps were then closed. At the 19:52 UTC idle check, swap-ins were 0/s and compressions 2,864/s. Two more sanity attempts were rejected on compression alone, at 21,366/s and then 11,118/s, with p99 2.2 and 1.9 s and zero swap-ins. The third passed: p99 1,814 ms, compressions 5,574/s.
+
+All 9 rejected runs from 2026-12-09 are in `runs-20261209-host-contaminated/`: 6 sanity attempts and the first attempts of the three 6 s baselines. Two runs were stopped by hand partway and are not kept. One was a sanity retry stopped while the host was swapping, the other stopped to give another project the Docker VM.
+
+### Throughput ceiling
+
+The stop rule was written down before the runs. Rates are tried in order (60k, 75k, 100k, 125k, 150k, 200k), 2 runs × 120 s each. A rate **fails** if either run:
+
+- acks under 99% of the target;
+- has a worst-signal p99 above 5 s;
+- loses any event.
+
+The ramp stops at the first failing rate, and that rate gets a third run with profilers attached. A rate **holds** if both runs have p99 under 2 s and zero loss.
+
+| Target ev/s | Run | Acked ev/s | p99 ms (worst signal) | Missing / dups | Node cores (of 10) | OpenSearch cores | Node `cpu some` | Result |
+|---:|---|---:|---:|---|---:|---:|---:|---|
+| 50,000 | sanity | 49,965 | 1,814 | 0 / 0 | 3.45 | 2.42 | 2.3% | holds |
+| 60,000 | 1 | 59,952 | 1,896 | 0 / 0 | 4.17 | 3.05 | 3.7% | |
+| 60,000 | 2 | 59,957 | 2,302 | 0 / 0 | 4.57 | 3.34 | 6.3% | passes, but not under 2 s |
+| 75,000 | 1 | 74,936 | **5,251** | 0 / 0 | 6.20 | 4.78 | 20.2% | **fails** (p99 > 5 s) |
+| 75,000 | 2 | 74,943 | 3,182 | 0 / 0 | 5.68 | 4.29 | 14.2% | |
+| 75,000 | profiled | 74,931 | 2,213 | 0 / 0 | 5.22 | 3.97 | 8.3% | |
+
+What the ramp found:
+
+- **Highest rate held with p99 under 2 s and zero loss: 50,000 ev/s.** That is the clean 2026-12-08 campaign (9 runs, 1.60–1.75 s) plus today's sanity run (1.81 s). 60,000 ev/s took every event, with nothing lost, but one of its two runs had a p99 of 2.3 s.
+- **First failing rate: 75,000 ev/s.** Throughput held (99.91–99.92% acked) and nothing was lost or duplicated. But p99 ranged from 2.2 to 5.3 s across the three runs, and one run went over the 5 s limit. 100,000 ev/s and above were not run.
+- **The load generator was not the limit.** It used a mean of 19–24% of one Mac core at every rate, with a peak of 41% in the 50k sanity run, and it acked within 0.1% of the target.
+
+Where the time goes at 75,000 ev/s:
+
+- **OpenSearch is the bottleneck.** Its CPU grows faster than the load: 2.4 cores at 50k, 3.0–3.3 at 60k, 4.0–4.8 at 75k (1.5× the load, 1.6–2.0× the CPU).
+- **Merging and refresh grow fastest.** Against the 50k sanity run, per 120 s run:
+  - merge time grew from 128 s to 207–295 s;
+  - refresh time grew from 25 s to 38–54 s;
+  - young GC time grew from 1.5 s to 3.2–4.5 s.
+- **Refreshes fell behind.** Fewer completed (229 at 50k, 207–225 at 75k), so some took longer than the 1 s interval. The run with p99 over 5 s had the most merge and refresh time.
+- **No rejections.** The write queue peaked at 4, with no rejections.
+- **Hot threads** in the profiled run ([profiles/ramp-baseline-75000](profiles/ramp-baseline-75000)): one Lucene merge thread on the logs index took 47% of a core, against 31% at 50k. Write threads took 20–28% each.
+- **Everything else stayed light.** The Collector used 22% of a core and each consumer 9–18%. Each index is one shard on one node, so merges for an index cannot be spread across nodes.
+- **The node was not out of cores.** It reached 5.2–6.2 of 10 cores, but tasks waited for CPU 8–20% of the time (2–6% at 50–60k). Most cores were not saturated; the wait was more likely the busy OpenSearch threads competing with each other, with Kafka and with the host. Tuning was not attempted: refresh interval, merge policy, more shards, more nodes.
+
+### Kafka session timeout: 10 s → 6 s
+
+The kill-consumer p99 of about 8.9 s was set by the 10 s session timeout: the killed member's partitions are not reassigned until the group gives up on it. The consumers were set to `SESSION_TIMEOUT=6s`, the brokers' `group.min.session.timeout.ms`, with `HEARTBEAT_INTERVAL=1s` (unchanged, a sixth of the timeout). That was applied with `kubectl set env` for these runs only. The rule, set in advance: keep it only if kill-consumer p99 drops and the 50k baselines show no spurious rebalances.
+
+| | Session 10 s (2026-12-08) | Session 6 s (2026-12-09) |
+|---|---|---|
+| kill-consumer 20k, p99 median (min–max) | 8,910 ms (8,255–9,369) | **5,134 ms** (4,757–5,457) |
+| Duplicates rejected on redelivery | ~1,017 · 1,067 · 1,012 | ~1,029 · 1,041 · 1,080 |
+| Missing / duplicates stored | 0 / 0 | 0 / 0 |
+| Kill to group back to Stable with 2 members | | 6.6 s (run 1) |
+| Group state changes in 50k baselines | not recorded | **0** in 6 runs |
+
+What the 6 s runs showed:
+
+- **No spurious rebalances.** `kafkawatch` polled the groups every 250 ms in all six 50k baselines: the three clean ones and the three the host gate rejected, which ran under heavy host compression. The groups never left Stable, and the consumers logged no partition assignments, revocations or losses.
+- **Decision: kept.** The default is now 6 s (`cmd/consumer`, `internal/consumer`). The cluster ran with 10 s again after the runs and picks up 6 s at the next deploy.
+- **Caveat.** The 10 s numbers come from the day before, not interleaved runs. The two ranges do not overlap.
+
+**An open anomaly in the 6 s baselines.** The three clean 50k baselines had a p99 of 4,105–4,244 ms. It was entirely from spans, between 10 and 30 s into the load: 99–104 span probes over 2 s, peaking at about 5 s, then normal. Logs were at 1.75–1.91 s, and node CPU, OpenSearch CPU, merge and refresh time all matched the sanity run. A session timeout cannot change latency without a rebalance, and there were none. These runs had `TIMELINE=1`, which adds the `kafkawatch` poller and log and metric capture. The same span stall, at the same point in the load, appears in one 2026-12-08 run with `TIMELINE=1` and the 10 s timeout, before its fault: `20261208T155538Z-kill-broker-50000-clean`, 101 probes over 2 s, max 4.8 s. It does not appear in any run without `TIMELINE=1`. So the timeline capture is the likely trigger, not the session timeout, but that was not confirmed with a control run.
 
 ## Host memory pressure on 2026-12-08 morning
 
@@ -364,6 +455,6 @@ The loss results still stand: all of these runs had zero missing and zero duplic
 - **Measurement independence.** The load generator ran on the same physical machine, outside the VM but sharing its CPU and memory bus.
 - **Statistical confidence.** Each configuration ran 3 times on 2026-12-08 and twice on 2026-12-07, not enough for confidence intervals. The host-pressure and degraded-VM runs show how much the environment alone can move p99. The broker-kill before/after ranges overlap.
 - **Hardware ceiling.** Everything runs on one 24 GiB Mac. The pipeline's VM, any other VMs and the desktop apps share that RAM, and when it runs short the results are about the Mac, not the pipeline. The host-health gate detects this; it does not prevent it.
-- **Rates above 50,000 ev/s.** Not tested. On the clean host, 50k used about a third of the node's CPU, so the ceiling is somewhere above it.
+- **Rates above 75,000 ev/s.** Not tested. The ramp stopped at 75,000 ev/s, the first rate to fail (p99 over 5 s in one of two runs), and 60,000 ev/s held throughput but not p99 under 2 s in both runs. Two runs per rate cannot place the latency limit more precisely.
 - **Exact latency.** Latency has 100 ms polling resolution (50 ms on 2026-12-07) plus one query round trip, and includes the 1 s OpenSearch refresh.
 - **Longer runs.** Each run is 120 s; longer soak tests were not run.

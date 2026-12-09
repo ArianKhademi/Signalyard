@@ -156,7 +156,7 @@ Each run writes `results/runs/<time>-<scenario>-<rate>/`, containing:
 - pod restarts before and after the run, with termination reasons;
 - `node.csv`, sampling node pressure, major faults and swap-ins every 5 s;
 - per-pod CPU, OpenSearch indexing/merge/search counters and the consumers' environment;
-- `host.csv` and `host-verdict.txt`: the Mac's own swap-ins and compressor activity every 5 s, and whether the run was **host-contaminated**. That means swap-ins averaging over 100 pages/s, or over 1,000 pages/s in any 5 s interval. Such a run is moved to `results/runs-host-contaminated/`, rerun, and left out of `make results-table`. The VM's memory is the Mac's memory, so a swapping host slows everything in the VM without showing in any guest counter.
+- `host.csv` and `host-verdict.txt`: the Mac's own swap-ins and compressor activity every 5 s, and whether the run was **host-contaminated**. That means swap-ins averaging over 100 pages/s or reaching 1,000 pages/s in any 5 s interval, or compressions averaging over 10,000 pages/s. The compression limit catches a VM whose memory is churning through the compressor without being swapped. Such a run is moved to `results/runs-host-contaminated/`, rerun, and left out of `make results-table`. The VM's memory is the Mac's memory, so a swapping host slows everything in the VM without showing in any guest counter.
 
 `TIMELINE=1` adds a broker-kill timeline:
 - `kafkawatch` leader, ISR, group-state and per-partition lag events;
@@ -206,6 +206,14 @@ Against the targets:
 - **p99 under 2 s:** met at every rate, including 50,000 ev/s, where all 3 runs were between 1.70 and 1.75 s. On the clean host the node used about 3.3 of its 10 cores at 50k, and the p99 is mostly the 1 s refresh plus batching.
 - **Zero loss through faults:** met. There were 0 missing and 0 duplicates in all 34 runs, including broker kills at 20k and 50k, mid-batch consumer kills (about 1,000 duplicates rejected on redelivery each time), a slow OpenSearch and a Collector restart.
 
+Follow-ups on 2026-12-09, on the same setup, with the host gate on ([details](docs/results/README.md#follow-ups-on-2026-12-09), raw data in [docs/results/runs-20261209-clean](docs/results/runs-20261209-clean)):
+
+| Test | Result |
+|---|---|
+| Throughput ramp, 2 runs × 120 s per rate, stop at the first rate with acked < 99% of target, p99 > 5 s or any loss | 60,000 ev/s: all acked, 0 lost, p99 1.9 and 2.3 s. **75,000 ev/s: first failure**: all acked and 0 lost, but p99 2.2–5.3 s over 3 runs. The highest rate held with p99 under 2 s and zero loss is **50,000 ev/s**. |
+| Bottleneck at 75,000 ev/s | OpenSearch, single node, one shard per index: 4.0–4.8 cores (2.4 at 50k), merge time up to 2.3× and refresh time up to 2.1× those at 50k, one merge thread at 47% of a core. The load generator used about 24% of one core. |
+| Kafka session timeout 10 s → 6 s | kill-consumer p99 at 20k: **5.1 s** median (4.8–5.5) against 8.9 s (8.3–9.4). No rebalances in six 50k baselines. Kept as the default. |
+
 What changed from the first published numbers, and why:
 
 - **Broker kill at 50k: p99 45.5 s on 2026-12-07, 2.27 s median now.** The tail was a capacity collapse on a node with no CPU headroom. On 2026-12-08 the headroom was taken mainly by the Mac swapping the VM's memory. The durability-keeping fixes still help on a clean host (median p99 4.85 s before them, 2.27 s after), but the ranges overlap. See [the investigation](docs/results/broker-kill-investigation.md).
@@ -215,8 +223,8 @@ What changed from the first published numbers, and why:
 ### What a reviewer should poke at
 
 - **One node, one laptop.** It is one Kubernetes node in one VM on a 24 GiB Mac. The three Kafka brokers share one disk and kernel, so RF 3 and `min.insync.replicas=2` are exercised against a broker process dying, not a machine or disk failing. OpenSearch is one node with no replicas.
-- **The hardware ceiling is the Mac's RAM.** The pipeline's VM, any other VM and the desktop apps share 24 GiB. When they don't fit, macOS swaps the VM and latency goes from under 2 s to minutes with no change to the pipeline. That happened on 2026-12-08 and is documented. The host-health gate detects it and reruns; it doesn't prevent it.
-- **Throughput limit not found.** 50k used about a third of the node's CPU on a clean host, and higher rates were not run. Horizontal scaling (OpenSearch data nodes, shards, more consumers) was not tested.
+- **The hardware ceiling is the Mac's RAM.** The pipeline's VM, any other VM and the desktop apps share 24 GiB. When they don't fit, macOS swaps the VM and latency goes from under 2 s to minutes with no change to the pipeline. That happened on 2026-12-08 and is documented. On 2026-12-09, after the other workloads had stopped, the VM's memory was still sitting in the compressor; one run passed the swap-in limits and still had a 19 s p99. The gate now checks compressor churn too. It detects these cases and reruns; it doesn't prevent them.
+- **Throughput ceiling is a single OpenSearch node.** At 75k, p99 crossed 5 s in one of three runs while OpenSearch merges and refreshes fell behind. Nothing was lost, and the rest of the pipeline stayed light. Refresh interval, merge policy, more shards and more data nodes were not tested.
 - **Shared machine.** The load generator shares the physical machine. Three runs per configuration is not enough for confidence intervals, and the broker-kill before/after ranges overlap.
 - **Latency resolution.** Latency has 100 ms resolution plus one query round trip. Its floor is set by the 1 s OpenSearch refresh.
 - **Earlier runs kept, not hidden.** The degraded-VM runs, the 2026-12-07 campaign and the host-pressure runs are all in `docs/results`, each labelled with why it is superseded.
